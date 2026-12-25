@@ -1,0 +1,232 @@
+import { useState } from 'react';
+import {
+  Command,
+  FileUp,
+  HelpCircle,
+  MessageSquarePlus,
+  Moon,
+  Pencil,
+  Search,
+  Sun,
+  Monitor,
+  Trash2,
+  Check,
+  X,
+} from 'lucide-react';
+import type { ChatSession } from '../types/monologue';
+
+interface SidebarProps {
+  sessions: ChatSession[];
+  activeSessionId: string;
+  theme: 'system' | 'light' | 'dark';
+  onSelectSession: (id: string) => void;
+  onCreateSession: () => void;
+  onRenameSession: (id: string, title: string) => void;
+  onDeleteSession: (id: string) => void;
+  onImportJson: () => void;
+  onCycleTheme: () => void;
+  onOpenCommands: () => void;
+  onOpenShortcuts: () => void;
+}
+
+export function Sidebar({
+  sessions,
+  activeSessionId,
+  theme,
+  onSelectSession,
+  onCreateSession,
+  onRenameSession,
+  onDeleteSession,
+  onImportJson,
+  onCycleTheme,
+  onOpenCommands,
+  onOpenShortcuts,
+}: SidebarProps) {
+  const [query, setQuery] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftTitle, setDraftTitle] = useState('');
+
+  const filtered = sessions.filter((s) => {
+    if (!query.trim()) return true;
+    const q = query.toLowerCase();
+    return (
+      s.title.toLowerCase().includes(q) ||
+      s.messages.some((m) => m.text.toLowerCase().includes(q))
+    );
+  });
+
+  const startRename = (s: ChatSession) => {
+    setEditingId(s.id);
+    setDraftTitle(s.title);
+  };
+
+  const commitRename = (id: string) => {
+    const trimmed = draftTitle.trim();
+    if (trimmed) onRenameSession(id, trimmed);
+    setEditingId(null);
+  };
+
+  const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
+  const themeLabel =
+    theme === 'dark' ? 'Dark mode' : theme === 'light' ? 'Light mode' : 'System theme';
+
+  return (
+    <aside className="w-64 shrink-0 flex flex-col border-r border-slate-200/80 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/70 select-none">
+      {/* Header */}
+      <div className="px-4 pt-4 pb-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-sky-500 text-white text-sm font-semibold shadow-sm">
+            M
+          </span>
+          <span className="font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            Monologue
+          </span>
+        </div>
+        <button
+          onClick={onCreateSession}
+          title="New reflection"
+          className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <MessageSquarePlus className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Search */}
+      <div className="px-3 pb-2">
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search reflections..."
+            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
+          />
+        </div>
+      </div>
+
+      {/* Sessions list */}
+      <div className="flex-1 overflow-y-auto px-2 py-1 space-y-0.5">
+        {filtered.map((session) => {
+          const isActive = session.id === activeSessionId;
+          const isEditing = editingId === session.id;
+          const lastMsg = session.messages[session.messages.length - 1];
+
+          return (
+            <div
+              key={session.id}
+              onClick={() => !isEditing && onSelectSession(session.id)}
+              className={`group relative flex flex-col gap-0.5 px-2.5 py-2 rounded-lg cursor-pointer transition-colors ${
+                isActive
+                  ? 'bg-white dark:bg-slate-800 shadow-xs border border-slate-200/80 dark:border-slate-700/70'
+                  : 'hover:bg-slate-200/50 dark:hover:bg-slate-800/50 border border-transparent'
+              }`}
+            >
+              {isEditing ? (
+                <div
+                  className="flex items-center gap-1"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    autoFocus
+                    value={draftTitle}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') commitRename(session.id);
+                      if (e.key === 'Escape') setEditingId(null);
+                    }}
+                    className="flex-1 min-w-0 text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-900 border border-sky-400 text-slate-900 dark:text-slate-100 focus:outline-none"
+                  />
+                  <button
+                    onClick={() => commitRename(session.id)}
+                    className="p-0.5 text-emerald-600 hover:text-emerald-700"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => setEditingId(null)}
+                    className="p-0.5 text-slate-400 hover:text-slate-600"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-medium truncate text-slate-800 dark:text-slate-100">
+                      {session.title}
+                    </span>
+                    <div
+                      className="hidden group-hover:flex items-center gap-0.5 shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        onClick={() => startRename(session)}
+                        title="Rename"
+                        className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                      {sessions.length > 1 && (
+                        <button
+                          onClick={() => onDeleteSession(session.id)}
+                          title="Delete reflection"
+                          className="p-1 rounded text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-[11px] truncate text-slate-400 dark:text-slate-500">
+                    {lastMsg ? lastMsg.text : 'Empty reflection'}
+                  </p>
+                </>
+              )}
+            </div>
+          );
+        })}
+
+        {filtered.length === 0 && (
+          <p className="text-xs text-slate-400 text-center py-6">No matching reflections</p>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div className="p-2.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-1">
+        <button
+          onClick={onImportJson}
+          title="Import JSON chat"
+          className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+        >
+          <FileUp className="w-3.5 h-3.5" />
+          <span>Import</span>
+        </button>
+
+        <div className="flex items-center gap-0.5">
+          <button
+            onClick={onOpenCommands}
+            title="Command Palette (Ctrl+K)"
+            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <Command className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={onOpenShortcuts}
+            title="Shortcuts & Guide (F1)"
+            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={onCycleTheme}
+            title={themeLabel}
+            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <ThemeIcon className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}

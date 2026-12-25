@@ -1,0 +1,112 @@
+import type { PersonaColorKey, PersonaConfig } from '../types/monologue';
+
+export interface ColorThemeTokens {
+  label: string;
+  swatch: string;
+  bubbleLight: string;
+  bubbleDark: string;
+  badgeLight: string;
+  badgeDark: string;
+  ring: string;
+  buttonBg: string;
+}
+
+export const PERSONA_COLORS: Record<PersonaColorKey, ColorThemeTokens> = {
+  emerald: {
+    label: 'Sage',
+    swatch: '#10b981',
+    bubbleLight: 'bg-emerald-50 border-emerald-200/80 text-emerald-950',
+    bubbleDark: 'dark:bg-emerald-950/60 dark:border-emerald-800/70 dark:text-emerald-50',
+    badgeLight: 'text-emerald-700',
+    badgeDark: 'dark:text-emerald-300',
+    ring: 'ring-emerald-500/40',
+    buttonBg: 'bg-emerald-600 hover:bg-emerald-700 text-white',
+  },
+  sky: {
+    label: 'Calm Sky',
+    swatch: '#0ea5e9',
+    bubbleLight: 'bg-sky-50 border-sky-200/80 text-sky-950',
+    bubbleDark: 'dark:bg-sky-950/60 dark:border-sky-800/70 dark:text-sky-50',
+    badgeLight: 'text-sky-700',
+    badgeDark: 'dark:text-sky-300',
+    ring: 'ring-sky-500/40',
+    buttonBg: 'bg-sky-600 hover:bg-sky-700 text-white',
+  },
+  violet: {
+    label: 'Iris',
+    swatch: '#8b5cf6',
+    bubbleLight: 'bg-violet-50 border-violet-200/80 text-violet-950',
+    bubbleDark: 'dark:bg-violet-950/60 dark:border-violet-800/70 dark:text-violet-50',
+    badgeLight: 'text-violet-700',
+    badgeDark: 'dark:text-violet-300',
+    ring: 'ring-violet-500/40',
+    buttonBg: 'bg-violet-600 hover:bg-violet-700 text-white',
+  },
+  amber: {
+    label: 'Warm Amber',
+    swatch: '#f59e0b',
+    bubbleLight: 'bg-amber-50 border-amber-200/80 text-amber-950',
+    bubbleDark: 'dark:bg-amber-950/50 dark:border-amber-800/70 dark:text-amber-50',
+    badgeLight: 'text-amber-700',
+    badgeDark: 'dark:text-amber-300',
+    ring: 'ring-amber-500/40',
+    buttonBg: 'bg-amber-600 hover:bg-amber-700 text-white',
+  },
+  rose: {
+    label: 'Rose',
+    swatch: '#f43f5e',
+    bubbleLight: 'bg-rose-50 border-rose-200/80 text-rose-950',
+    bubbleDark: 'dark:bg-rose-950/50 dark:border-rose-800/70 dark:text-rose-50',
+    badgeLight: 'text-rose-700',
+    badgeDark: 'dark:text-rose-300',
+    ring: 'ring-rose-500/40',
+    buttonBg: 'bg-rose-600 hover:bg-rose-700 text-white',
+  },
+  slate: {
+    label: 'Stone',
+    swatch: '#64748b',
+    bubbleLight: 'bg-slate-100 border-slate-200 text-slate-900',
+    bubbleDark: 'dark:bg-slate-800/80 dark:border-slate-700 dark:text-slate-100',
+    badgeLight: 'text-slate-600',
+    badgeDark: 'dark:text-slate-300',
+    ring: 'ring-slate-500/40',
+    buttonBg: 'bg-slate-700 hover:bg-slate-800 text-white',
+  },
+};
+
+export const DEFAULT_PERSONAS: { me: PersonaConfig; reflector: PersonaConfig } = {
+  me: { name: 'Me', color: 'emerald' },
+  reflector: { name: 'Reflector', color: 'sky' },
+};
+
+export const SOCRATIC_PROMPTS: { category: string; prompts: string[] }[] = [
+  {
+    category: 'Distanced Self-Talk',
+    prompts: [
+      'If a close friend came to you with this exact feeling, what would you ask them?',
+      'What would you say to yourself about this a year from now?',
+      'What part of this situation is actually within your control right now?',
+    ],
+  },
+  {
+    category: 'Exploring the Feeling',
+    prompts: [
+      'What is this emotion trying to protect you from right now?',
+      'Where do you feel this most strongly, and what triggered it?',
+      'What do you need most in this moment—clarity, rest, or to be heard?',
+    ],
+  },
+  {
+    category: 'Clarity & Next Step',
+    prompts: [
+      'What part of this is an objective fact, and what part is a story you are telling yourself?',
+      'If you stopped fighting this feeling for five minutes, what would it tell you?',
+      'What is the smallest, kindest next step you can take today?',
+    ],
+  },
+];
+
+export const QUICK_EMOJIS = [
+  '😊', '😔', '😌', '🤔', '😤', '😢', '🥰', '😅', '🙏', '💡',
+  '✨', '🌱', '🌊', '🔥', '❤️', '🫂', '🧠', '🪞', '📝', '🌟',
+];
