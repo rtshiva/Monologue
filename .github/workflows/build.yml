@@ -70,7 +70,7 @@ jobs:
           npm test
           npm run lint
 
-      - name: Build Tauri app (create/update draft release on v* tags)
+      - name: Build Tauri app (create/update release on v* tags)
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -78,7 +78,7 @@ jobs:
           tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
           releaseName: 'Monologue ${{ github.ref_name }}'
           releaseBody: 'Offline-first builds for Windows, Linux, and macOS.'
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
 
       - name: Upload built installers as artifacts
