@@ -105,8 +105,3 @@ export const SOCRATIC_PROMPTS: { category: string; prompts: string[] }[] = [
     ],
   },
 ];
-
-export const QUICK_EMOJIS = [
-  '😊', '😔', '😌', '🤔', '😤', '😢', '🥰', '😅', '🙏', '💡',
-  '✨', '🌱', '🌊', '🔥', '❤️', '🫂', '🧠', '🪞', '📝', '🌟',
-];

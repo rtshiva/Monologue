@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lightbulb, Send, Smile, Sparkles } from 'lucide-react';
 import {
   PERSONA_COLORS,
-  QUICK_EMOJIS,
   SOCRATIC_PROMPTS,
 } from '../constants/personas';
 import { detectCbtPatterns } from '../nlp/cbtPatterns';
 import { reframeToSecondPerson } from '../nlp/distancer';
 import { suggestPreciseFeelings } from '../nlp/feelingsWheel';
 import type { MessageRole, PersonaConfig } from '../types/monologue';
+import { EmojiPicker } from './EmojiPicker';
 import { NlpHelperBar } from './NlpHelperBar';
 
 interface ComposerProps {
@@ -215,22 +215,13 @@ export function Composer({
       )}
 
       {showEmojis && (
-        <div className="absolute bottom-full right-4 mb-2 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-2.5 z-30">
-          <div className="grid grid-cols-5 gap-1">
-            {QUICK_EMOJIS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                onClick={() => {
-                  insertAtCaret(emoji);
-                  setShowEmojis(false);
-                }}
-                className="h-9 rounded-lg text-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center"
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
+        <div className="absolute bottom-full right-4 mb-2 z-30">
+          <EmojiPicker
+            onSelect={(emoji) => {
+              insertAtCaret(emoji);
+              setShowEmojis(false);
+            }}
+          />
         </div>
       )}
 
