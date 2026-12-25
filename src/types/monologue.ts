@@ -31,6 +31,7 @@ export interface ChatSession {
   messages: ChatMessage[];
   createdAt: string;
   updatedAt: string;
+  archivedAt?: string;
 }
 
 export interface MonologueStore {

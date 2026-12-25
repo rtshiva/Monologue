@@ -53,4 +53,19 @@ describe('parseImportedJson', () => {
     expect(() => parseImportedJson('{"foo":"bar"}', 'Bad')).toThrow();
     expect(() => parseImportedJson('{"version":3,"sessions":[]}', 'Empty')).toThrow();
   });
+
+  it('preserves valid archivedAt and normalizes invalid values to undefined', () => {
+    const raw = JSON.stringify({
+      version: 3,
+      sessions: [
+        { title: 'Archived', archivedAt: '2026-12-20T10:00:00.000Z', messages: [] },
+        { title: 'Active', archivedAt: '   ', messages: [] },
+      ],
+    });
+    const result = parseImportedJson(raw, 'Backup');
+    expect(result.kind).toBe('backup');
+    if (result.kind !== 'backup') return;
+    expect(result.sessions[0].archivedAt).toBe('2026-12-20T10:00:00.000Z');
+    expect(result.sessions[1].archivedAt).toBeUndefined();
+  });
 });

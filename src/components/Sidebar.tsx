@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  Archive,
+  ArchiveRestore,
   Command,
   FileUp,
   HelpCircle,
@@ -22,6 +24,8 @@ interface SidebarProps {
   onSelectSession: (id: string) => void;
   onCreateSession: () => void;
   onRenameSession: (id: string, title: string) => void;
+  onArchiveSession: (id: string) => void;
+  onUnarchiveSession: (id: string) => void;
   onDeleteSession: (id: string) => void;
   onImportJson: () => void;
   onCycleTheme: () => void;
@@ -36,6 +40,8 @@ export function Sidebar({
   onSelectSession,
   onCreateSession,
   onRenameSession,
+  onArchiveSession,
+  onUnarchiveSession,
   onDeleteSession,
   onImportJson,
   onCycleTheme,
@@ -43,17 +49,33 @@ export function Sidebar({
   onOpenShortcuts,
 }: SidebarProps) {
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<'active' | 'archived'>('active');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
 
-  const filtered = sessions.filter((s) => {
-    if (!query.trim()) return true;
-    const q = query.toLowerCase();
-    return (
-      s.title.toLowerCase().includes(q) ||
-      s.messages.some((m) => m.text.toLowerCase().includes(q))
-    );
-  });
+  const { activeSessions, archivedSessions } = useMemo(() => {
+    const active: ChatSession[] = [];
+    const archived: ChatSession[] = [];
+    for (const s of sessions) {
+      if (s.archivedAt) archived.push(s);
+      else active.push(s);
+    }
+    return { activeSessions: active, archivedSessions: archived };
+  }, [sessions]);
+
+  const matchesQuery = (s: ChatSession, q: string) =>
+    !q ||
+    s.title.toLowerCase().includes(q) ||
+    s.messages.some((m) => m.text.toLowerCase().includes(q));
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const baseList = view === 'active' ? activeSessions : archivedSessions;
+  const filtered = baseList.filter((s) => matchesQuery(s, trimmedQuery));
+  const otherMatchCount = trimmedQuery
+    ? (view === 'active' ? archivedSessions : activeSessions).filter((s) =>
+        matchesQuery(s, trimmedQuery)
+      ).length
+    : 0;
 
   const startRename = (s: ChatSession) => {
     setEditingId(s.id);
@@ -92,16 +114,46 @@ export function Sidebar({
       </div>
 
       {/* Search */}
-      <div className="px-3 pb-2">
+      <div className="px-3 pb-2 space-y-2">
         <div className="relative">
           <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search reflections..."
+            placeholder={
+              view === 'active'
+                ? 'Search active reflections...'
+                : 'Search archived...'
+            }
             className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
           />
+        </div>
+
+        {/* Active / Archived segmented switch */}
+        <div className="grid grid-cols-2 gap-0.5 p-0.5 rounded-lg bg-slate-200/60 dark:bg-slate-800/80 text-[11px]">
+          <button
+            type="button"
+            onClick={() => setView('active')}
+            className={`py-1 rounded-md font-medium transition-colors ${
+              view === 'active'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            Active ({activeSessions.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('archived')}
+            className={`py-1 rounded-md font-medium transition-colors ${
+              view === 'archived'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+            }`}
+          >
+            Archived ({archivedSessions.length})
+          </button>
         </div>
       </div>
 
@@ -167,6 +219,23 @@ export function Sidebar({
                       >
                         <Pencil className="w-3 h-3" />
                       </button>
+                      {session.archivedAt ? (
+                        <button
+                          onClick={() => onUnarchiveSession(session.id)}
+                          title="Restore to Active"
+                          className="p-1 rounded text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400"
+                        >
+                          <ArchiveRestore className="w-3 h-3" />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => onArchiveSession(session.id)}
+                          title="Archive reflection"
+                          className="p-1 rounded text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
+                        >
+                          <Archive className="w-3 h-3" />
+                        </button>
+                      )}
                       {sessions.length > 1 && (
                         <button
                           onClick={() => onDeleteSession(session.id)}
@@ -188,7 +257,22 @@ export function Sidebar({
         })}
 
         {filtered.length === 0 && (
-          <p className="text-xs text-slate-400 text-center py-6">No matching reflections</p>
+          <p className="text-xs text-slate-400 text-center py-6 px-2">
+            {view === 'archived' && !trimmedQuery
+              ? 'No archived reflections yet'
+              : 'No matching reflections'}
+          </p>
+        )}
+
+        {otherMatchCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setView(view === 'active' ? 'archived' : 'active')}
+            className="w-full text-center text-[11px] py-1.5 px-2 rounded-lg text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 transition-colors"
+          >
+            {otherMatchCount} match{otherMatchCount === 1 ? '' : 'es'} in{' '}
+            {view === 'active' ? 'Archived' : 'Active'} →
+          </button>
         )}
       </div>
 

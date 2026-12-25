@@ -180,6 +180,11 @@ export function SimilarReflectionsModal({
                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
                       {session.title}
                     </span>
+                    {session.archivedAt && (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
+                        Archived
+                      </span>
+                    )}
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 shrink-0">
                       {Math.round(score * 100)}% match
                     </span>

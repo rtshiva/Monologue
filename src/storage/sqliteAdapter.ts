@@ -18,6 +18,7 @@ interface SessionRow {
   reflector_color: string;
   created_at: string;
   updated_at: string;
+  archived_at: string | null;
 }
 
 interface MessageRow {
@@ -128,6 +129,26 @@ export class SqliteAdapter implements StorageAdapter {
         [new Date().toISOString()]
       );
     }
+
+    const hasV2 = applied.some((r) => r.version === 2);
+    if (!hasV2) {
+      // Idempotency guard: inspect columns in case a previous run exited mid-migration
+      const columns = await db.select<Array<{ name: string }>>(
+        'PRAGMA table_info(sessions);'
+      );
+      const hasArchivedCol = columns.some((c) => c.name === 'archived_at');
+      if (!hasArchivedCol) {
+        await db.execute('ALTER TABLE sessions ADD COLUMN archived_at TEXT;');
+      }
+      await db.execute(`
+        CREATE INDEX IF NOT EXISTS idx_sessions_archived
+        ON sessions(archived_at, updated_at);
+      `);
+      await db.execute(
+        'INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (2, $1);',
+        [new Date().toISOString()]
+      );
+    }
   }
 
   private async migrateFromLocalStorageIfNeeded(): Promise<void> {
@@ -187,6 +208,7 @@ export class SqliteAdapter implements StorageAdapter {
       messages: bySession.get(s.id) ?? [],
       createdAt: s.created_at,
       updatedAt: s.updated_at,
+      archivedAt: s.archived_at ?? undefined,
     }));
   }
 
@@ -194,15 +216,16 @@ export class SqliteAdapter implements StorageAdapter {
     const db = this.getDb();
     await db.execute(
       `INSERT INTO sessions (
-        id, title, me_name, me_color, reflector_name, reflector_color, created_at, updated_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        id, title, me_name, me_color, reflector_name, reflector_color, created_at, updated_at, archived_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       ON CONFLICT(id) DO UPDATE SET
         title = excluded.title,
         me_name = excluded.me_name,
         me_color = excluded.me_color,
         reflector_name = excluded.reflector_name,
         reflector_color = excluded.reflector_color,
-        updated_at = excluded.updated_at;`,
+        updated_at = excluded.updated_at,
+        archived_at = excluded.archived_at;`,
       [
         session.id,
         session.title,
@@ -212,6 +235,7 @@ export class SqliteAdapter implements StorageAdapter {
         session.personas.reflector.color,
         session.createdAt,
         session.updatedAt,
+        session.archivedAt ?? null,
       ]
     );
   }

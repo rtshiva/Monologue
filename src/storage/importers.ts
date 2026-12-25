@@ -61,6 +61,10 @@ function normalizeV3Session(
     }),
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : now,
     updatedAt: now,
+    archivedAt:
+      typeof raw.archivedAt === 'string' && raw.archivedAt.trim()
+        ? raw.archivedAt
+        : undefined,
   };
 }
 

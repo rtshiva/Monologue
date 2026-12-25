@@ -181,8 +181,11 @@ export function useMonologueStore({
         setSessions([fresh]);
         setActiveSessionId(fresh.id);
       } else {
+        const nextFallback = deletedSession.archivedAt
+          ? remaining.find((s) => s.archivedAt) ?? remaining[0]
+          : remaining.find((s) => !s.archivedAt) ?? remaining[0];
         setSessions(remaining);
-        setActiveSessionId((prev) => (prev === id ? remaining[0].id : prev));
+        setActiveSessionId((prev) => (prev === id ? nextFallback.id : prev));
       }
 
       showUndo({
@@ -381,6 +384,91 @@ export function useMonologueStore({
     [activeSession, persistSafe, setSessions]
   );
 
+  const archiveSession = useCallback(
+    (id: string) => {
+      const target = sessions.find((s) => s.id === id);
+      if (!target || target.archivedAt) return;
+
+      const archived: ChatSession = {
+        ...target,
+        archivedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      if (adapterRef.current?.kind === 'sqlite') {
+        persistSafe(adapterRef.current.upsertSessionMeta(archived), 'archive');
+      }
+
+      const remainingActive = sessions.filter(
+        (s) => s.id !== id && !s.archivedAt
+      );
+      if (activeSessionId === id) {
+        if (remainingActive.length === 0) {
+          const fresh = createSession('New Reflection');
+          if (adapterRef.current?.kind === 'sqlite') {
+            persistSafe(
+              adapterRef.current.upsertSessionMeta(fresh),
+              'new reflection'
+            );
+          }
+          setSessions((prev) => [
+            fresh,
+            ...prev.map((s) => (s.id === id ? archived : s)),
+          ]);
+          setActiveSessionId(fresh.id);
+        } else {
+          setSessions((prev) =>
+            prev.map((s) => (s.id === id ? archived : s))
+          );
+          setActiveSessionId(remainingActive[0].id);
+        }
+      } else {
+        setSessions((prev) => prev.map((s) => (s.id === id ? archived : s)));
+      }
+
+      showUndo({
+        label: `Archived "${target.title}"`,
+        restore: () => {
+          const restored: ChatSession = {
+            ...archived,
+            archivedAt: undefined,
+            updatedAt: new Date().toISOString(),
+          };
+          if (adapterRef.current?.kind === 'sqlite') {
+            persistSafe(
+              adapterRef.current.upsertSessionMeta(restored),
+              'unarchive'
+            );
+          }
+          setSessions((prev) =>
+            prev.map((s) => (s.id === id ? restored : s))
+          );
+          setActiveSessionId(id);
+        },
+      });
+    },
+    [sessions, activeSessionId, persistSafe, showUndo, setSessions, setActiveSessionId]
+  );
+
+  const unarchiveSession = useCallback(
+    (id: string) => {
+      const target = sessions.find((s) => s.id === id);
+      if (!target || !target.archivedAt) return;
+
+      const restored: ChatSession = {
+        ...target,
+        archivedAt: undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      if (adapterRef.current?.kind === 'sqlite') {
+        persistSafe(adapterRef.current.upsertSessionMeta(restored), 'unarchive');
+      }
+      setSessions((prev) => prev.map((s) => (s.id === id ? restored : s)));
+      setActiveSessionId(id);
+      showNotice(`Restored "${target.title}" to Active`);
+    },
+    [sessions, persistSafe, showNotice, setSessions, setActiveSessionId]
+  );
+
   const importJson = useCallback(async () => {
     try {
       const result = await importSessionJson();
@@ -484,6 +572,8 @@ export function useMonologueStore({
     editMessage,
     deleteMessage,
     updatePersonas,
+    archiveSession,
+    unarchiveSession,
     importJson,
     exportJson,
     exportMarkdown,

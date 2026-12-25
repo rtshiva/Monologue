@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Archive,
+  ArchiveRestore,
   Compass,
   EyeOff,
   Lock,
@@ -42,6 +44,8 @@ export function App() {
     editMessage,
     deleteMessage,
     updatePersonas,
+    archiveSession,
+    unarchiveSession,
     importJson,
     exportJson,
     exportMarkdown,
@@ -88,6 +92,9 @@ export function App() {
       { id: 'similar', label: 'Find Similar Past Reflections (Offline AI)', category: 'Analysis', shortcut: SHORTCUT_REGISTRY.similar.keys, onRun: () => setActiveModal('similar') },
       { id: 'insights', label: 'Open Meta-Notes & Insights', category: 'Analysis', shortcut: SHORTCUT_REGISTRY.insights.keys, onRun: () => setActiveModal('insights') },
       { id: 'customize-voices', label: 'Customize Voices & Colors for This Tab', category: 'Tab', onRun: () => setActiveModal('personas') },
+      activeSession.archivedAt
+        ? { id: 'unarchive', label: 'Restore Reflection to Active', category: 'Tab', onRun: () => unarchiveSession(activeSession.id) }
+        : { id: 'archive', label: 'Archive Current Reflection', category: 'Tab', onRun: () => archiveSession(activeSession.id) },
       { id: 'export-md', label: 'Export Reflection as Markdown', category: 'File', onRun: exportMarkdown },
       { id: 'export-json', label: 'Export Reflection as JSON', category: 'File', onRun: exportJson },
       { id: 'backup-all', label: 'Backup All Reflections (JSON)', category: 'File', onRun: exportAllBackup },
@@ -98,9 +105,13 @@ export function App() {
       { id: 'reset-all', label: 'Delete All Reflections & Start Fresh…', category: 'Danger', onRun: () => setActiveModal('reset') },
     ],
     [
+      activeSession.id,
+      activeSession.archivedAt,
       activeSession.personas.me.name,
       activeSession.personas.reflector.name,
       createNewSession,
+      archiveSession,
+      unarchiveSession,
       exportMarkdown,
       exportJson,
       exportAllBackup,
@@ -127,6 +138,8 @@ export function App() {
         onSelectSession={selectSession}
         onCreateSession={createNewSession}
         onRenameSession={renameSession}
+        onArchiveSession={archiveSession}
+        onUnarchiveSession={unarchiveSession}
         onDeleteSession={deleteSession}
         onImportJson={importJson}
         onCycleTheme={cycleTheme}
@@ -170,6 +183,25 @@ export function App() {
             </button>
           </div>
         </header>
+
+        {activeSession.archivedAt && (
+          <div className="shrink-0 px-5 py-2 border-b border-amber-200/70 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/30 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-amber-900 dark:text-amber-200">
+              <Archive className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                This reflection is archived. You can read it here or restore it to Active.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => unarchiveSession(activeSession.id)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-900/40 transition-colors shrink-0"
+            >
+              <ArchiveRestore className="w-3 h-3" />
+              <span>Unarchive</span>
+            </button>
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5">
           <div className="max-w-3xl mx-auto">

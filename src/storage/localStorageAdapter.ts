@@ -36,6 +36,7 @@ export class LocalStorageAdapter implements StorageAdapter {
             title: session.title,
             personas: session.personas,
             updatedAt: session.updatedAt,
+            archivedAt: session.archivedAt,
           }
         : s
     );
