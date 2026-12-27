@@ -6,6 +6,7 @@ import { MarkdownText } from './MarkdownText';
 interface InsightsModalProps {
   sessions: ChatSession[];
   activeSessionId: string;
+  isArchiveLocked: boolean;
   onJumpToSession: (sessionId: string) => void;
   onClose: () => void;
 }
@@ -13,12 +14,14 @@ interface InsightsModalProps {
 export function InsightsModal({
   sessions,
   activeSessionId,
+  isArchiveLocked,
   onJumpToSession,
   onClose,
 }: InsightsModalProps) {
   const [scope, setScope] = useState<'current' | 'all'>('all');
 
   const items = sessions
+    .filter((s) => !(isArchiveLocked && s.archivedAt))
     .filter((s) => scope === 'all' || s.id === activeSessionId)
     .flatMap((s) =>
       s.messages
@@ -86,6 +89,11 @@ export function InsightsModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
+          {isArchiveLocked && scope === 'all' && (
+            <p className="text-[11px] text-slate-400 dark:text-slate-500 text-center pb-1">
+              Archived Meta-Notes are hidden while Archive is locked.
+            </p>
+          )}
           {items.length === 0 ? (
             <div className="text-center py-12 px-4">
               <Sparkles className="w-6 h-6 text-amber-400 mx-auto mb-2" />

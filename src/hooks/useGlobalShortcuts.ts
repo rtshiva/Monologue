@@ -7,7 +7,8 @@ export type ActiveModal =
   | 'commands'
   | 'shortcuts'
   | 'similar'
-  | 'reset';
+  | 'reset'
+  | 'archivePin';
 
 interface UseGlobalShortcutsOptions {
   isLocked: boolean;

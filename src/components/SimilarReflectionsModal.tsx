@@ -11,6 +11,7 @@ import type { ChatSession } from '../types/monologue';
 interface SimilarReflectionsModalProps {
   activeSession: ChatSession;
   sessions: ChatSession[];
+  isArchiveLocked: boolean;
   onJumpToSession: (sessionId: string) => void;
   onClose: () => void;
 }
@@ -18,6 +19,7 @@ interface SimilarReflectionsModalProps {
 export function SimilarReflectionsModal({
   activeSession,
   sessions,
+  isArchiveLocked,
   onJumpToSession,
   onClose,
 }: SimilarReflectionsModalProps) {
@@ -27,8 +29,11 @@ export function SimilarReflectionsModal({
   const [aiMessage, setAiMessage] = useState<string | undefined>(
     () => embeddingClient.getStatus().message
   );
+  const visibleSessions = isArchiveLocked
+    ? sessions.filter((s) => !s.archivedAt)
+    : sessions;
   const activeHasContent = buildSessionEmbeddingText(activeSession).trim().length >= 12;
-  const comparableSessions = sessions.filter(
+  const comparableSessions = visibleSessions.filter(
     (s) => s.id !== activeSession.id && buildSessionEmbeddingText(s).trim().length >= 12
   );
   const canSearch = activeHasContent && comparableSessions.length > 0;
@@ -54,7 +59,7 @@ export function SimilarReflectionsModal({
       setIsSearching(true);
       setError(null);
       try {
-        const results = await embeddingQueue.findSimilar(activeSession, sessions);
+        const results = await embeddingQueue.findSimilar(activeSession, visibleSessions);
         if (!cancelled) setMatches(results);
       } catch (err) {
         if (!cancelled) {
@@ -72,7 +77,7 @@ export function SimilarReflectionsModal({
     return () => {
       cancelled = true;
     };
-  }, [activeSession, sessions, canSearch]);
+  }, [activeSession, visibleSessions, canSearch]);
 
   return (
     <div

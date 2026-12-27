@@ -5,10 +5,12 @@ import {
   Command,
   FileUp,
   HelpCircle,
+  Lock,
   MessageSquarePlus,
   Moon,
   Pencil,
   Search,
+  ShieldCheck,
   Sun,
   Monitor,
   Trash2,
@@ -29,6 +31,11 @@ interface SidebarProps {
   onDeleteSession: (id: string) => void;
   onImportJson: () => void;
   onCycleTheme: () => void;
+  isArchiveLocked: boolean;
+  hasArchivePin: boolean;
+  onRequestUnlockArchive: () => void;
+  onLockArchive: () => void;
+  onConfigureArchivePin: () => void;
   onOpenCommands: () => void;
   onOpenShortcuts: () => void;
 }
@@ -45,6 +52,11 @@ export function Sidebar({
   onDeleteSession,
   onImportJson,
   onCycleTheme,
+  isArchiveLocked,
+  hasArchivePin,
+  onRequestUnlockArchive,
+  onLockArchive,
+  onConfigureArchivePin,
   onOpenCommands,
   onOpenShortcuts,
 }: SidebarProps) {
@@ -70,12 +82,16 @@ export function Sidebar({
 
   const trimmedQuery = query.trim().toLowerCase();
   const baseList = view === 'active' ? activeSessions : archivedSessions;
-  const filtered = baseList.filter((s) => matchesQuery(s, trimmedQuery));
-  const otherMatchCount = trimmedQuery
-    ? (view === 'active' ? archivedSessions : activeSessions).filter((s) =>
-        matchesQuery(s, trimmedQuery)
-      ).length
-    : 0;
+  const filtered =
+    view === 'archived' && isArchiveLocked
+      ? []
+      : baseList.filter((s) => matchesQuery(s, trimmedQuery));
+  const otherMatchCount =
+    trimmedQuery && !(view === 'active' && isArchiveLocked)
+      ? (view === 'active' ? archivedSessions : activeSessions).filter((s) =>
+          matchesQuery(s, trimmedQuery)
+        ).length
+      : 0;
 
   const startRename = (s: ChatSession) => {
     setEditingId(s.id);
@@ -146,20 +162,69 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => setView('archived')}
-            className={`py-1 rounded-md font-medium transition-colors ${
+            className={`py-1 rounded-md font-medium transition-colors inline-flex items-center justify-center gap-1 ${
               view === 'archived'
                 ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
           >
-            Archived ({archivedSessions.length})
+            {isArchiveLocked && <Lock className="w-2.5 h-2.5" />}
+            <span>Archived ({archivedSessions.length})</span>
           </button>
         </div>
       </div>
 
       {/* Sessions list */}
       <div className="flex-1 overflow-y-auto px-2 py-1 space-y-0.5">
-        {filtered.map((session) => {
+        {view === 'archived' && !isArchiveLocked && (
+          <div className="flex items-center gap-1 mb-1">
+            {hasArchivePin && (
+              <button
+                type="button"
+                onClick={onLockArchive}
+                className="flex-1 flex items-center justify-center gap-1.5 text-[11px] py-1.5 rounded-lg bg-slate-200/60 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+              >
+                <Lock className="w-3 h-3" />
+                <span>Lock Archive</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onConfigureArchivePin}
+              title={hasArchivePin ? 'Change Archive PIN' : 'Set Archive PIN'}
+              className={`flex items-center justify-center gap-1.5 text-[11px] py-1.5 px-2.5 rounded-lg bg-slate-200/60 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors ${
+                hasArchivePin ? '' : 'flex-1'
+              }`}
+            >
+              <ShieldCheck className="w-3 h-3" />
+              <span>{hasArchivePin ? 'PIN' : 'Set Archive PIN'}</span>
+            </button>
+          </div>
+        )}
+
+        {view === 'archived' && isArchiveLocked ? (
+          <div className="py-10 px-4 text-center space-y-2.5">
+            <div className="w-9 h-9 mx-auto rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200/70 dark:border-amber-800/60 flex items-center justify-center">
+              <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                Archive is locked
+              </p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                Enter your PIN to view archived reflections.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onRequestUnlockArchive}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white dark:bg-slate-100 dark:hover:bg-slate-200 dark:text-slate-900 transition-colors"
+            >
+              Unlock Archive
+            </button>
+          </div>
+        ) : (
+          filtered.map((session) => {
           const isActive = session.id === activeSessionId;
           const isEditing = editingId === session.id;
           const lastMsg = session.messages[session.messages.length - 1];
@@ -254,9 +319,9 @@ export function Sidebar({
               )}
             </div>
           );
-        })}
+        }))}
 
-        {filtered.length === 0 && (
+        {!(view === 'archived' && isArchiveLocked) && filtered.length === 0 && (
           <p className="text-xs text-slate-400 text-center py-6 px-2">
             {view === 'archived' && !trimmedQuery
               ? 'No archived reflections yet'
