@@ -7,12 +7,13 @@ import {
 import { detectCbtPatterns } from '../nlp/cbtPatterns';
 import { reframeToSecondPerson } from '../nlp/distancer';
 import { suggestPreciseFeelings } from '../nlp/feelingsWheel';
-import type { MessageRole, PersonaConfig } from '../types/monologue';
+import type { ChatMessage, MessageRole, PersonaConfig } from '../types/monologue';
 import { EmojiPicker } from './EmojiPicker';
 import { NlpHelperBar } from './NlpHelperBar';
 
 interface ComposerProps {
   activeRole: MessageRole;
+  lastMessage?: ChatMessage;
   personas: {
     me: PersonaConfig;
     reflector: PersonaConfig;
@@ -23,6 +24,7 @@ interface ComposerProps {
 
 export function Composer({
   activeRole,
+  lastMessage,
   personas,
   onChangeRole,
   onSend,
@@ -33,13 +35,31 @@ export function Composer({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
 
-  // Instant, zero-model Layer 1 NLP helpers
+  // Instant, zero-model Layer 1 NLP helpers analyzing the LAST sent message
+  // (never distracting you while typing your own draft)
+  const sourceText =
+    activeRole !== 'meta' && text.trim().length === 0 && lastMessage && lastMessage.role !== 'meta'
+      ? lastMessage.text
+      : '';
   const reframePreview = useMemo(
-    () => (text.trim().length > 0 ? reframeToSecondPerson(text) : { reframed: text, changed: false }),
-    [text]
+    () => (sourceText ? reframeToSecondPerson(sourceText) : { reframed: '', changed: false }),
+    [sourceText]
   );
-  const cbtMatches = useMemo(() => detectCbtPatterns(text), [text]);
-  const feelingSuggestions = useMemo(() => suggestPreciseFeelings(text), [text]);
+  const cbtMatches = useMemo(() => detectCbtPatterns(sourceText), [sourceText]);
+  const feelingSuggestions = useMemo(() => suggestPreciseFeelings(sourceText), [sourceText]);
+
+  const sourceSpeakerRole: 'me' | 'reflector' =
+    lastMessage && lastMessage.role !== 'meta' ? lastMessage.role : 'me';
+  const targetSpeakerRole: 'me' | 'reflector' =
+    sourceSpeakerRole === 'me' ? 'reflector' : 'me';
+  const sourceSpeakerName =
+    sourceSpeakerRole === 'me'
+      ? personas.me.name || 'Me'
+      : personas.reflector.name || 'Reflector';
+  const targetSpeakerName =
+    targetSpeakerRole === 'me'
+      ? personas.me.name || 'Me'
+      : personas.reflector.name || 'Reflector';
 
   // Close Emoji / Prompt popovers on outside click or Escape
   useEffect(() => {
@@ -125,9 +145,8 @@ export function Composer({
     });
   };
 
-  const applyPrompt = (prompt: string) => {
-    // Socratic prompts naturally fit the Reflector voice
-    onChangeRole('reflector');
+  const applyPrompt = (prompt: string, targetRole: 'me' | 'reflector' = 'reflector') => {
+    onChangeRole(targetRole);
     setText(prompt);
     setShowPrompts(false);
     requestAnimationFrame(() => {
@@ -137,25 +156,6 @@ export function Composer({
       el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
       el.focus();
     });
-  };
-
-  const handleReframeDraft = () => {
-    if (!reframePreview.changed) return;
-    setText(reframePreview.reframed);
-    requestAnimationFrame(() => {
-      const el = textareaRef.current;
-      if (!el) return;
-      el.style.height = 'auto';
-      el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-      el.focus();
-    });
-  };
-
-  const handleReplaceFeeling = (matchedWord: string, sharperWord: string) => {
-    const escaped = matchedWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(`\\b${escaped}\\b`, 'i');
-    setText((prev) => (re.test(prev) ? prev.replace(re, sharperWord) : `${prev} ${sharperWord}`));
-    requestAnimationFrame(() => textareaRef.current?.focus());
   };
 
   const activeRing =
@@ -280,13 +280,12 @@ export function Composer({
       </div>
 
       <NlpHelperBar
-        reflectorName={personas.reflector.name || 'Reflector'}
+        sourceSpeakerName={sourceSpeakerName}
+        targetSpeakerName={targetSpeakerName}
         reframePreview={reframePreview}
         cbtMatches={cbtMatches}
         feelingSuggestions={feelingSuggestions}
-        onApplyReframe={handleReframeDraft}
-        onApplyPrompt={applyPrompt}
-        onReplaceFeeling={handleReplaceFeeling}
+        onApplyPrompt={(prompt) => applyPrompt(prompt, targetSpeakerRole)}
       />
 
       {/* Input box */}

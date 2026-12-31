@@ -3,6 +3,7 @@ import {
   Archive,
   ArchiveRestore,
   Command,
+  EyeOff,
   FileUp,
   HelpCircle,
   Lock,
@@ -25,6 +26,7 @@ interface SidebarProps {
   theme: 'system' | 'light' | 'dark';
   onSelectSession: (id: string) => void;
   onCreateSession: () => void;
+  onCreateEphemeralSession: () => void;
   onRenameSession: (id: string, title: string) => void;
   onArchiveSession: (id: string) => void;
   onUnarchiveSession: (id: string) => void;
@@ -46,6 +48,7 @@ export function Sidebar({
   theme,
   onSelectSession,
   onCreateSession,
+  onCreateEphemeralSession,
   onRenameSession,
   onArchiveSession,
   onUnarchiveSession,
@@ -120,13 +123,22 @@ export function Sidebar({
             Monologue
           </span>
         </div>
-        <button
-          onClick={onCreateSession}
-          title="New reflection"
-          className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
-        >
-          <MessageSquarePlus className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-0.5">
+          <button
+            onClick={onCreateEphemeralSession}
+            title="New Off-the-Record tab (memory only)"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors"
+          >
+            <EyeOff className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onCreateSession}
+            title="New reflection"
+            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <MessageSquarePlus className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Search */}
@@ -270,8 +282,11 @@ export function Sidebar({
               ) : (
                 <>
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-medium truncate text-slate-800 dark:text-slate-100">
-                      {session.title}
+                    <span className="text-xs font-medium truncate text-slate-800 dark:text-slate-100 inline-flex items-center gap-1">
+                      {session.isEphemeral && (
+                        <EyeOff className="w-3 h-3 text-amber-500 shrink-0" />
+                      )}
+                      <span className="truncate">{session.title}</span>
                     </span>
                     <div
                       className="hidden group-hover:flex items-center gap-0.5 shrink-0"
@@ -284,7 +299,7 @@ export function Sidebar({
                       >
                         <Pencil className="w-3 h-3" />
                       </button>
-                      {session.archivedAt ? (
+                      {!session.isEphemeral && (session.archivedAt ? (
                         <button
                           onClick={() => onUnarchiveSession(session.id)}
                           title="Restore to Active"
@@ -300,7 +315,7 @@ export function Sidebar({
                         >
                           <Archive className="w-3 h-3" />
                         </button>
-                      )}
+                      ))}
                       {sessions.length > 1 && (
                         <button
                           onClick={() => onDeleteSession(session.id)}

@@ -21,6 +21,7 @@ export function InsightsModal({
   const [scope, setScope] = useState<'current' | 'all'>('all');
 
   const items = sessions
+    .filter((s) => !s.isEphemeral)
     .filter((s) => !(isArchiveLocked && s.archivedAt))
     .filter((s) => scope === 'all' || s.id === activeSessionId)
     .flatMap((s) =>

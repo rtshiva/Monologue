@@ -38,6 +38,7 @@ class EmbeddingQueue {
   }
 
   enqueueSession(session: ChatSession, delayMs = 1200): void {
+    if (session.isEphemeral) return;
     const existingTimer = this.timers.get(session.id);
     if (existingTimer) window.clearTimeout(existingTimer);
 
@@ -143,7 +144,7 @@ class EmbeddingQueue {
 
     const matches: SimilarMatch[] = [];
     for (const candidate of allSessions) {
-      if (candidate.id === activeSession.id) continue;
+      if (candidate.id === activeSession.id || candidate.isEphemeral) continue;
       const candText = buildSessionEmbeddingText(candidate).trim();
       if (candText.length < 12) continue;
 

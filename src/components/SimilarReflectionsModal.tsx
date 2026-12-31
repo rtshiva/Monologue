@@ -29,9 +29,9 @@ export function SimilarReflectionsModal({
   const [aiMessage, setAiMessage] = useState<string | undefined>(
     () => embeddingClient.getStatus().message
   );
-  const visibleSessions = isArchiveLocked
-    ? sessions.filter((s) => !s.archivedAt)
-    : sessions;
+  const visibleSessions = (
+    isArchiveLocked ? sessions.filter((s) => !s.archivedAt) : sessions
+  ).filter((s) => !s.isEphemeral);
   const activeHasContent = buildSessionEmbeddingText(activeSession).trim().length >= 12;
   const comparableSessions = visibleSessions.filter(
     (s) => s.id !== activeSession.id && buildSessionEmbeddingText(s).trim().length >= 12

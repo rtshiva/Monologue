@@ -117,12 +117,16 @@ export function useMonologueStore({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Only mirror full sessions to localStorage when running in browser fallback mode
+  // Only mirror NON-ephemeral sessions to localStorage in browser fallback mode
   useEffect(() => {
     if (storageKind === 'localStorage') {
+      const persistable = sessions.filter((s) => !s.isEphemeral);
+      const nextActive = persistable.some((s) => s.id === activeSessionId)
+        ? activeSessionId
+        : persistable[0]?.id ?? '';
       saveStore({
-        sessions,
-        activeSessionId,
+        sessions: persistable,
+        activeSessionId: nextActive,
         theme: loadUiPrefs().theme ?? 'system',
       });
     }
@@ -141,6 +145,16 @@ export function useMonologueStore({
     setActiveSessionId(next.id);
   }, [sessions.length, persistSafe, setSessions, setActiveSessionId]);
 
+  const createEphemeralSession = useCallback(() => {
+    const next: ChatSession = {
+      ...createSession('Off the Record'),
+      isEphemeral: true,
+    };
+    setSessions((prev) => [next, ...prev]);
+    setActiveSessionId(next.id);
+    showNotice('Off-the-record tab opened (memory only)');
+  }, [setSessions, setActiveSessionId, showNotice]);
+
   const renameSession = useCallback(
     (id: string, title: string) => {
       const cleanTitle = title.trim();
@@ -152,7 +166,7 @@ export function useMonologueStore({
         title: cleanTitle,
         updatedAt: new Date().toISOString(),
       };
-      if (adapterRef.current?.kind === 'sqlite') {
+      if (!updated.isEphemeral && adapterRef.current?.kind === 'sqlite') {
         persistSafe(adapterRef.current.upsertSessionMeta(updated), 'rename');
       }
       embeddingQueue.enqueueSession(updated);
@@ -168,7 +182,7 @@ export function useMonologueStore({
       if (!deletedSession) return;
 
       embeddingQueue.cancelSession(id);
-      if (adapterRef.current?.kind === 'sqlite') {
+      if (!deletedSession.isEphemeral && adapterRef.current?.kind === 'sqlite') {
         persistSafe(adapterRef.current.deleteSession(id), 'delete reflection');
       }
 
@@ -186,6 +200,12 @@ export function useMonologueStore({
           : remaining.find((s) => !s.archivedAt) ?? remaining[0];
         setSessions(remaining);
         setActiveSessionId((prev) => (prev === id ? nextFallback.id : prev));
+      }
+
+      // Ephemeral tabs burn immediately without offering Undo
+      if (deletedSession.isEphemeral) {
+        showNotice('Off-the-record tab wiped');
+        return;
       }
 
       showUndo({
@@ -207,7 +227,7 @@ export function useMonologueStore({
         },
       });
     },
-    [sessions, showUndo, persistSafe, setSessions, setActiveSessionId]
+    [sessions, showUndo, showNotice, persistSafe, setSessions, setActiveSessionId]
   );
 
   const sendMessage = useCallback(
@@ -225,7 +245,7 @@ export function useMonologueStore({
         updatedAt: newMsg.createdAt,
         messages: [...activeSession.messages, newMsg],
       };
-      if (adapterRef.current?.kind === 'sqlite') {
+      if (!nextSession.isEphemeral && adapterRef.current?.kind === 'sqlite') {
         persistSafe(
           adapterRef.current.upsertSessionMeta(nextSession),
           'save timestamp'
@@ -254,7 +274,7 @@ export function useMonologueStore({
         role: target.role === 'me' ? 'reflector' : 'me',
         updatedAt: now,
       };
-      if (adapterRef.current?.kind === 'sqlite') {
+      if (!activeSession.isEphemeral && adapterRef.current?.kind === 'sqlite') {
         persistSafe(
           adapterRef.current.upsertMessage(activeSession.id, flipped),
           'switch voice'
@@ -291,7 +311,7 @@ export function useMonologueStore({
           m.id === msgId ? edited : m
         ),
       };
-      if (adapterRef.current?.kind === 'sqlite') {
+      if (!nextSession.isEphemeral && adapterRef.current?.kind === 'sqlite') {
         persistSafe(
           adapterRef.current.upsertSessionMeta(nextSession),
           'save timestamp'
@@ -323,7 +343,7 @@ export function useMonologueStore({
         updatedAt: new Date().toISOString(),
         messages: activeSession.messages.filter((m) => m.id !== msgId),
       };
-      if (adapterRef.current?.kind === 'sqlite') {
+      if (!nextSession.isEphemeral && adapterRef.current?.kind === 'sqlite') {
         persistSafe(
           adapterRef.current.upsertSessionMeta(nextSession),
           'save timestamp'
@@ -334,6 +354,8 @@ export function useMonologueStore({
       setSessions((prev) =>
         prev.map((s) => (s.id === sessionId ? nextSession : s))
       );
+
+      if (activeSession.isEphemeral) return;
 
       showUndo({
         label: 'Entry deleted',
@@ -371,7 +393,7 @@ export function useMonologueStore({
         personas,
         updatedAt: new Date().toISOString(),
       };
-      if (adapterRef.current?.kind === 'sqlite') {
+      if (!nextSession.isEphemeral && adapterRef.current?.kind === 'sqlite') {
         persistSafe(
           adapterRef.current.upsertSessionMeta(nextSession),
           'update voices'
@@ -382,6 +404,74 @@ export function useMonologueStore({
       );
     },
     [activeSession, persistSafe, setSessions]
+  );
+
+  const distillAndBurnSession = useCallback(
+    (id: string, takeaway: string) => {
+      const target = sessions.find((s) => s.id === id);
+      if (!target) return;
+
+      const cleanTakeaway = takeaway.trim();
+      embeddingQueue.cancelSession(id);
+
+      // No takeaway provided -> burn the entire session immediately
+      if (!cleanTakeaway) {
+        if (!target.isEphemeral && adapterRef.current?.kind === 'sqlite') {
+          persistSafe(adapterRef.current.deleteSession(id), 'burn chat');
+        }
+        const remaining = sessions.filter((s) => s.id !== id);
+        if (remaining.length === 0) {
+          const fresh = createSession('New Reflection');
+          if (adapterRef.current?.kind === 'sqlite') {
+            persistSafe(adapterRef.current.upsertSessionMeta(fresh), 'new reflection');
+          }
+          setSessions([fresh]);
+          setActiveSessionId(fresh.id);
+        } else {
+          setSessions(remaining);
+          setActiveSessionId((prev) => (prev === id ? remaining[0].id : prev));
+        }
+        showNotice('Raw chat permanently burned');
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const distilledSession: ChatSession = {
+        ...target,
+        isEphemeral: false,
+        title: target.isEphemeral ? 'Distilled Takeaway' : target.title,
+        updatedAt: now,
+        messages: [
+          {
+            id: createId(),
+            role: 'meta',
+            text: cleanTakeaway,
+            createdAt: now,
+          },
+        ],
+      };
+
+      // Delete old session row first so ALL raw messages & old embeddings vanish from SQLite
+      if (adapterRef.current?.kind === 'sqlite') {
+        const adapter = adapterRef.current;
+        persistSafe(
+          (async () => {
+            if (!target.isEphemeral) {
+              await adapter.deleteSession(id);
+            }
+            await adapter.upsertSession(distilledSession);
+          })(),
+          'distill & burn'
+        );
+      }
+
+      embeddingQueue.enqueueSession(distilledSession);
+      setSessions((prev) =>
+        prev.map((s) => (s.id === id ? distilledSession : s))
+      );
+      showNotice('Takeaway kept — raw chat permanently burned');
+    },
+    [sessions, persistSafe, showNotice, setSessions, setActiveSessionId]
   );
 
   const archiveSession = useCallback(
@@ -528,12 +618,13 @@ export function useMonologueStore({
   }, [activeSession, showNotice]);
 
   const exportAllBackup = useCallback(async () => {
-    if (sessions.every((s) => s.messages.length === 0)) {
+    const persistable = sessions.filter((s) => !s.isEphemeral);
+    if (persistable.every((s) => s.messages.length === 0)) {
       showNotice('Nothing to back up yet — all reflections are empty');
       return;
     }
     try {
-      const ok = await exportAllBackupJson(sessions);
+      const ok = await exportAllBackupJson(persistable);
       if (ok) showNotice('Saved full backup JSON');
     } catch {
       showNotice('Could not export backup');
@@ -565,6 +656,7 @@ export function useMonologueStore({
     activeSession,
     selectSession,
     createNewSession,
+    createEphemeralSession,
     renameSession,
     deleteSession,
     sendMessage,
@@ -572,6 +664,7 @@ export function useMonologueStore({
     editMessage,
     deleteMessage,
     updatePersonas,
+    distillAndBurnSession,
     archiveSession,
     unarchiveSession,
     importJson,

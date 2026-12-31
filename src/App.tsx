@@ -4,6 +4,7 @@ import {
   ArchiveRestore,
   Compass,
   EyeOff,
+  Flame,
   Lock,
   SlidersHorizontal,
   Sparkles,
@@ -11,6 +12,7 @@ import {
 import { ArchivePinModal, type ArchivePinMode } from './components/ArchivePinModal';
 import { CommandPalette, type CommandAction } from './components/CommandPalette';
 import { Composer } from './components/Composer';
+import { DistillAndBurnModal } from './components/DistillAndBurnModal';
 import { ExportMenu } from './components/ExportMenu';
 import { InsightsModal } from './components/InsightsModal';
 import { MessageBubble } from './components/MessageBubble';
@@ -23,6 +25,7 @@ import { ToastStack } from './components/ToastStack';
 import { SHORTCUT_REGISTRY } from './constants/shortcuts';
 import { useArchiveLock } from './hooks/useArchiveLock';
 import { useGlobalShortcuts, type ActiveModal } from './hooks/useGlobalShortcuts';
+import { useIdleLock } from './hooks/useIdleLock';
 import { useMonologueStore } from './hooks/useMonologueStore';
 import { useNotifications } from './hooks/useNotifications';
 import { useTheme } from './hooks/useTheme';
@@ -39,6 +42,7 @@ export function App() {
     activeSession,
     selectSession,
     createNewSession,
+    createEphemeralSession,
     renameSession,
     deleteSession,
     sendMessage,
@@ -46,6 +50,7 @@ export function App() {
     editMessage,
     deleteMessage,
     updatePersonas,
+    distillAndBurnSession,
     archiveSession,
     unarchiveSession,
     importJson,
@@ -100,6 +105,9 @@ export function App() {
 
   const unlockScreen = useCallback(() => setIsLocked(false), []);
 
+  // Auto-lock Privacy Blur + Archive after 5 minutes of inactivity
+  useIdleLock(!isLocked, lockScreen);
+
   useGlobalShortcuts({
     isLocked,
     activeModal,
@@ -112,6 +120,8 @@ export function App() {
   const commandActions: CommandAction[] = useMemo(
     () => [
       { id: 'new-reflection', label: 'New Reflection', category: 'Sessions', shortcut: SHORTCUT_REGISTRY.newReflection.keys, onRun: createNewSession },
+      { id: 'new-ephemeral', label: 'New Off-the-Record Tab (Memory Only)', category: 'Privacy', onRun: createEphemeralSession },
+      { id: 'distill-burn', label: 'Distill & Burn Raw Chat…', category: 'Privacy', onRun: () => setActiveModal('distill') },
       { id: 'switch-me', label: `Switch voice to ${activeSession.personas.me.name || 'Me'}`, category: 'Composer', shortcut: SHORTCUT_REGISTRY.switchVoice.keys, onRun: () => setActiveRole('me') },
       { id: 'switch-reflector', label: `Switch voice to ${activeSession.personas.reflector.name || 'Reflector'}`, category: 'Composer', shortcut: SHORTCUT_REGISTRY.switchVoice.keys, onRun: () => setActiveRole('reflector') },
       { id: 'switch-meta', label: 'Write a centered Meta-Note', category: 'Composer', onRun: () => setActiveRole('meta') },
@@ -145,6 +155,7 @@ export function App() {
       activeSession.personas.me.name,
       activeSession.personas.reflector.name,
       createNewSession,
+      createEphemeralSession,
       archiveSession,
       unarchiveSession,
       exportMarkdown,
@@ -176,6 +187,7 @@ export function App() {
         theme={theme}
         onSelectSession={selectSession}
         onCreateSession={createNewSession}
+        onCreateEphemeralSession={createEphemeralSession}
         onRenameSession={renameSession}
         onArchiveSession={archiveSession}
         onUnarchiveSession={unarchiveSession}
@@ -222,6 +234,9 @@ export function App() {
               onExportJson={exportJson}
               onExportAllBackup={handleBackupAllGuarded}
             />
+            <button onClick={() => setActiveModal('distill')} title="Distill & Burn raw chat (keep takeaway only)" className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
+              <Flame className="w-3.5 h-3.5" />
+            </button>
             <button onClick={lockScreen} title="Privacy Blur (Ctrl+L)" className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
               <EyeOff className="w-3.5 h-3.5" />
             </button>
@@ -251,6 +266,25 @@ export function App() {
           </div>
         ) : (
           <>
+            {activeSession.isEphemeral && (
+              <div className="shrink-0 px-5 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/80 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                  <EyeOff className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span>
+                    <strong>Off the Record</strong> — memory only, never saved to disk or searched.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('distill')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white transition-colors shrink-0"
+                >
+                  <Flame className="w-3 h-3" />
+                  <span>Distill &amp; Burn</span>
+                </button>
+              </div>
+            )}
+
             {activeSession.archivedAt && (
               <div className="shrink-0 px-5 py-2 border-b border-amber-200/70 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/30 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-xs text-amber-900 dark:text-amber-200">
@@ -327,7 +361,15 @@ export function App() {
           </div>
         </div>
 
-        <Composer activeRole={activeRole} personas={activeSession.personas} onChangeRole={setActiveRole} onSend={sendMessage} />
+            <Composer
+              activeRole={activeRole}
+              lastMessage={[...activeSession.messages]
+                .reverse()
+                .find((m) => m.role !== 'meta')}
+              personas={activeSession.personas}
+              onChangeRole={setActiveRole}
+              onSend={sendMessage}
+            />
           </>
         )}
       </main>
@@ -348,6 +390,13 @@ export function App() {
             else if (pinModalMode === 'change') showNotice('Archive PIN updated');
             else if (pinModalMode === 'remove') showNotice('Archive PIN removed');
           }}
+          onClose={() => setActiveModal('none')}
+        />
+      )}
+      {activeModal === 'distill' && (
+        <DistillAndBurnModal
+          session={activeSession}
+          onConfirm={(takeaway) => distillAndBurnSession(activeSession.id, takeaway)}
           onClose={() => setActiveModal('none')}
         />
       )}
