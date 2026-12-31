@@ -428,8 +428,11 @@ export function useMonologueStore({
           setSessions([fresh]);
           setActiveSessionId(fresh.id);
         } else {
+          const nextFallback = target.archivedAt
+            ? remaining.find((s) => s.archivedAt) ?? remaining[0]
+            : remaining.find((s) => !s.archivedAt) ?? remaining[0];
           setSessions(remaining);
-          setActiveSessionId((prev) => (prev === id ? remaining[0].id : prev));
+          setActiveSessionId((prev) => (prev === id ? nextFallback.id : prev));
         }
         showNotice('Raw chat permanently burned');
         return;
@@ -477,7 +480,7 @@ export function useMonologueStore({
   const archiveSession = useCallback(
     (id: string) => {
       const target = sessions.find((s) => s.id === id);
-      if (!target || target.archivedAt) return;
+      if (!target || target.archivedAt || target.isEphemeral) return;
 
       const archived: ChatSession = {
         ...target,

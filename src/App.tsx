@@ -121,16 +121,22 @@ export function App() {
     () => [
       { id: 'new-reflection', label: 'New Reflection', category: 'Sessions', shortcut: SHORTCUT_REGISTRY.newReflection.keys, onRun: createNewSession },
       { id: 'new-ephemeral', label: 'New Off-the-Record Tab (Memory Only)', category: 'Privacy', onRun: createEphemeralSession },
-      { id: 'distill-burn', label: 'Distill & Burn Raw Chat…', category: 'Privacy', onRun: () => setActiveModal('distill') },
+      ...(activeSession.messages.length > 0 && !(activeSession.archivedAt && isArchiveLocked)
+        ? [{ id: 'distill-burn', label: 'Distill & Burn Raw Chat…', category: 'Privacy', onRun: () => setActiveModal('distill') }]
+        : []),
       { id: 'switch-me', label: `Switch voice to ${activeSession.personas.me.name || 'Me'}`, category: 'Composer', shortcut: SHORTCUT_REGISTRY.switchVoice.keys, onRun: () => setActiveRole('me') },
       { id: 'switch-reflector', label: `Switch voice to ${activeSession.personas.reflector.name || 'Reflector'}`, category: 'Composer', shortcut: SHORTCUT_REGISTRY.switchVoice.keys, onRun: () => setActiveRole('reflector') },
       { id: 'switch-meta', label: 'Write a centered Meta-Note', category: 'Composer', onRun: () => setActiveRole('meta') },
       { id: 'similar', label: 'Find Similar Past Reflections (Offline AI)', category: 'Analysis', shortcut: SHORTCUT_REGISTRY.similar.keys, onRun: () => setActiveModal('similar') },
       { id: 'insights', label: 'Open Meta-Notes & Insights', category: 'Analysis', shortcut: SHORTCUT_REGISTRY.insights.keys, onRun: () => setActiveModal('insights') },
       { id: 'customize-voices', label: 'Customize Voices & Colors for This Tab', category: 'Tab', onRun: () => setActiveModal('personas') },
-      activeSession.archivedAt
-        ? { id: 'unarchive', label: 'Restore Reflection to Active', category: 'Tab', onRun: () => unarchiveSession(activeSession.id) }
-        : { id: 'archive', label: 'Archive Current Reflection', category: 'Tab', onRun: () => archiveSession(activeSession.id) },
+      ...(!activeSession.isEphemeral
+        ? [
+            activeSession.archivedAt
+              ? { id: 'unarchive', label: 'Restore Reflection to Active', category: 'Tab', onRun: () => unarchiveSession(activeSession.id) }
+              : { id: 'archive', label: 'Archive Current Reflection', category: 'Tab', onRun: () => archiveSession(activeSession.id) },
+          ]
+        : []),
       { id: 'export-md', label: 'Export Reflection as Markdown', category: 'File', onRun: exportMarkdown },
       { id: 'export-json', label: 'Export Reflection as JSON', category: 'File', onRun: exportJson },
       { id: 'backup-all', label: 'Backup All Reflections (JSON)', category: 'File', onRun: handleBackupAllGuarded },
@@ -152,6 +158,8 @@ export function App() {
     [
       activeSession.id,
       activeSession.archivedAt,
+      activeSession.isEphemeral,
+      activeSession.messages.length,
       activeSession.personas.me.name,
       activeSession.personas.reflector.name,
       createNewSession,
@@ -234,9 +242,11 @@ export function App() {
               onExportJson={exportJson}
               onExportAllBackup={handleBackupAllGuarded}
             />
-            <button onClick={() => setActiveModal('distill')} title="Distill & Burn raw chat (keep takeaway only)" className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
-              <Flame className="w-3.5 h-3.5" />
-            </button>
+            {activeSession.messages.length > 0 && !(activeSession.archivedAt && isArchiveLocked) && (
+              <button onClick={() => setActiveModal('distill')} title="Distill & Burn raw chat (keep takeaway only)" className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
+                <Flame className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button onClick={lockScreen} title="Privacy Blur (Ctrl+L)" className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
               <EyeOff className="w-3.5 h-3.5" />
             </button>

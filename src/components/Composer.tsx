@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lightbulb, Send, Smile, Sparkles } from 'lucide-react';
 import {
+  DECISION_CARD_TEMPLATE,
   PERSONA_COLORS,
   SOCRATIC_PROMPTS,
 } from '../constants/personas';
@@ -275,7 +276,29 @@ export function Composer({
         </div>
 
         <span className="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500">
-          Tab to switch · Enter to send · Ctrl+Enter other voice
+          {activeRole === 'meta' && !text.trim() ? (
+            <button
+              type="button"
+              onClick={() => {
+                setText(DECISION_CARD_TEMPLATE);
+                requestAnimationFrame(() => {
+                  const el = textareaRef.current;
+                  if (!el) return;
+                  el.style.height = 'auto';
+                  el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+                  el.focus();
+                  const pos = '**Decision:** '.length;
+                  el.setSelectionRange(pos, pos);
+                });
+              }}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 transition-colors"
+            >
+              <Sparkles className="w-3 h-3" />
+              <span>Insert Decision Card</span>
+            </button>
+          ) : (
+            'Tab to switch · Enter to send · Ctrl+Enter other voice'
+          )}
         </span>
       </div>
 

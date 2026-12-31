@@ -104,4 +104,22 @@ export const SOCRATIC_PROMPTS: { category: string; prompts: string[] }[] = [
       'What is the smallest, kindest next step you can take today?',
     ],
   },
+  {
+    category: 'Deciding',
+    prompts: [
+      'How will you feel about this choice in 10 days, 10 months, and 10 years?',
+      'Is this a one-way door, or a reversible experiment you can adjust later?',
+      'Which option aligns more with the person you want to be a year from now?',
+    ],
+  },
+  {
+    category: 'Calming & Grounding',
+    prompts: [
+      'What is one simple fact that is steady or safe right now?',
+      'What is the worst realistic outcome—and how would you get through the week after?',
+      'What can you set down until tomorrow morning without anything breaking?',
+    ],
+  },
 ];
+
+export const DECISION_CARD_TEMPLATE = `**Decision:** \n**Because:** \n**Next step:** `;
