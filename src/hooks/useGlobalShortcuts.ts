@@ -18,6 +18,7 @@ interface UseGlobalShortcutsOptions {
   onLock: () => void;
   onSetModal: (updater: ActiveModal | ((prev: ActiveModal) => ActiveModal)) => void;
   onNewSession: () => void;
+  onToggleSidebar: () => void;
 }
 
 /**
@@ -31,6 +32,7 @@ export function useGlobalShortcuts({
   onLock,
   onSetModal,
   onNewSession,
+  onToggleSidebar,
 }: UseGlobalShortcutsOptions) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -68,6 +70,9 @@ export function useGlobalShortcuts({
         e.preventDefault();
         onSetModal('none');
         onNewSession();
+      } else if (key === 'b') {
+        e.preventDefault();
+        onToggleSidebar();
       } else if (key === 'i') {
         e.preventDefault();
         onSetModal((m) => (m === 'insights' ? 'none' : 'insights'));
@@ -82,5 +87,5 @@ export function useGlobalShortcuts({
 
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [isLocked, activeModal, onUnlock, onLock, onSetModal, onNewSession]);
+  }, [isLocked, activeModal, onUnlock, onLock, onSetModal, onNewSession, onToggleSidebar]);
 }

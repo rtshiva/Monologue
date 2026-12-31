@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeftRight, Check, Pencil, Repeat2, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowLeftRight, Check, Copy, Pencil, Repeat2, Sparkles, Trash2, X } from 'lucide-react';
 import { PERSONA_COLORS } from '../constants/personas';
 import { hasFirstPersonPronouns, reframeToSecondPerson } from '../nlp/distancer';
 import type { ChatMessage, PersonaConfig } from '../types/monologue';
@@ -27,6 +27,14 @@ export function MessageBubble({
 }: MessageBubbleProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(message.text);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    void navigator.clipboard?.writeText(message.text);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1200);
+  };
 
   const time = new Date(message.createdAt).toLocaleTimeString([], {
     hour: '2-digit',
@@ -55,7 +63,7 @@ export function MessageBubble({
   // Centered Meta-Note
   if (message.role === 'meta') {
     return (
-      <div className="group flex flex-col items-center my-3 px-4">
+      <div className="group animate-message-in flex flex-col items-center my-4 px-4">
         <div className="relative max-w-lg w-full rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 px-4 py-2.5 text-center shadow-2xs">
           <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-amber-700 dark:text-amber-300 mb-1">
             <Sparkles className="w-3 h-3" />
@@ -114,6 +122,13 @@ export function MessageBubble({
           {!isEditing && (
             <div className="hidden group-hover:flex items-center gap-1 absolute -top-2.5 right-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-0.5 shadow-xs">
               <button
+                onClick={handleCopy}
+                title="Copy Meta-Note"
+                className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+              </button>
+              <button
                 onClick={() => {
                   setDraft(message.text);
                   setIsEditing(true);
@@ -143,8 +158,8 @@ export function MessageBubble({
 
   return (
     <div
-      className={`group flex flex-col ${isMe ? 'items-end' : 'items-start'} ${
-        showSpeakerLabel ? 'mt-3' : 'mt-1'
+      className={`group animate-message-in flex flex-col ${isMe ? 'items-end' : 'items-start'} ${
+        showSpeakerLabel ? 'mt-4' : 'mt-1.5'
       }`}
     >
       {showSpeakerLabel && (
@@ -219,6 +234,13 @@ export function MessageBubble({
             } bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-0.5 shadow-sm z-10`}
           >
             <span className="text-[10px] text-slate-400 px-1">{time}</span>
+            <button
+              onClick={handleCopy}
+              title="Copy message"
+              className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            >
+              {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+            </button>
             {hasFirstPersonPronouns(message.text) && (
               <button
                 onClick={(e) => {

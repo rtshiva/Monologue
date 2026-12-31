@@ -166,6 +166,13 @@ export function Composer({
       ? refColor.ring
       : 'ring-amber-500/40';
 
+  const activeTint =
+    activeRole === 'me'
+      ? 'bg-emerald-50/35 dark:bg-emerald-950/15'
+      : activeRole === 'reflector'
+      ? 'bg-sky-50/35 dark:bg-sky-950/15'
+      : 'bg-amber-50/45 dark:bg-amber-950/20';
+
   const placeholder =
     activeRole === 'meta'
       ? 'Write a centered Meta-Note or takeaway...'
@@ -313,7 +320,7 @@ export function Composer({
 
       {/* Input box */}
       <div
-        className={`flex items-end gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 px-3 py-2 focus-within:ring-2 ${activeRing} transition-shadow`}
+        className={`flex items-end gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 ${activeTint} px-3 py-2 focus-within:ring-2 ${activeRing} transition-all`}
       >
         <button
           type="button"

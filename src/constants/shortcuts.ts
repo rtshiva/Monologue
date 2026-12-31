@@ -11,6 +11,7 @@ export const SHORTCUT_REGISTRY = {
   newLine: { id: 'newLine', keys: 'Shift + Enter', desc: 'Insert a new line' },
   commandPalette: { id: 'commandPalette', keys: 'Ctrl + K', desc: 'Open Command Palette (all actions)' },
   newReflection: { id: 'newReflection', keys: 'Ctrl + N', desc: 'Start a new reflection tab' },
+  toggleSidebar: { id: 'toggleSidebar', keys: 'Ctrl + B', desc: 'Toggle sidebar (focus mode)' },
   insights: { id: 'insights', keys: 'Ctrl + I', desc: 'Open Meta-Notes & Insights' },
   similar: { id: 'similar', keys: 'Ctrl + Shift + F', desc: 'Similar Past Reflections (Offline AI)' },
   privacyLock: { id: 'privacyLock', keys: 'Ctrl + L', desc: 'Privacy blur / lock screen' },

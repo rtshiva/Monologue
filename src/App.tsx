@@ -6,6 +6,8 @@ import {
   EyeOff,
   Flame,
   Lock,
+  PanelLeft,
+  PanelLeftClose,
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
@@ -74,7 +76,10 @@ export function App() {
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
   const [pinModalMode, setPinModalMode] = useState<ArchivePinMode>('unlock');
   const [isLocked, setIsLocked] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const toggleSidebar = useCallback(() => setSidebarOpen((v) => !v), []);
 
   const openPinModal = useCallback((mode: ArchivePinMode) => {
     setPinModalMode(mode);
@@ -115,6 +120,7 @@ export function App() {
     onLock: lockScreen,
     onSetModal: setActiveModal,
     onNewSession: createNewSession,
+    onToggleSidebar: toggleSidebar,
   });
 
   const commandActions: CommandAction[] = useMemo(
@@ -152,6 +158,7 @@ export function App() {
           ]
         : [{ id: 'set-archive-pin', label: 'Set Archive PIN…', category: 'Privacy', onRun: () => openPinModal('set') }]),
       { id: 'cycle-theme', label: 'Cycle Theme (System / Light / Dark)', category: 'Appearance', onRun: cycleTheme },
+      { id: 'toggle-sidebar', label: sidebarOpen ? 'Hide Sidebar (Focus Mode)' : 'Show Sidebar', category: 'Appearance', shortcut: SHORTCUT_REGISTRY.toggleSidebar.keys, onRun: toggleSidebar },
       { id: 'shortcuts-guide', label: 'View Shortcuts & Self-Analysis Guide', category: 'Help', shortcut: SHORTCUT_REGISTRY.help.keys, onRun: () => setActiveModal('shortcuts') },
       { id: 'reset-all', label: 'Delete All Reflections & Start Fresh…', category: 'Danger', onRun: () => setActiveModal('reset') },
     ],
@@ -176,6 +183,8 @@ export function App() {
       lockArchive,
       openPinModal,
       cycleTheme,
+      sidebarOpen,
+      toggleSidebar,
     ]
   );
 
@@ -188,40 +197,56 @@ export function App() {
   }
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <Sidebar
-        sessions={sessions}
-        activeSessionId={activeSession.id}
-        theme={theme}
-        onSelectSession={selectSession}
-        onCreateSession={createNewSession}
-        onCreateEphemeralSession={createEphemeralSession}
-        onRenameSession={renameSession}
-        onArchiveSession={archiveSession}
-        onUnarchiveSession={unarchiveSession}
-        onDeleteSession={deleteSession}
-        onImportJson={importJson}
-        onCycleTheme={cycleTheme}
-        isArchiveLocked={isArchiveLocked}
-        hasArchivePin={hasArchivePin}
-        onRequestUnlockArchive={() => openPinModal('unlock')}
-        onLockArchive={lockArchive}
-        onConfigureArchivePin={() => openPinModal(hasArchivePin ? 'change' : 'set')}
-        onOpenCommands={() => setActiveModal('commands')}
-        onOpenShortcuts={() => setActiveModal('shortcuts')}
-      />
+    <div className="h-screen w-screen flex overflow-hidden bg-[#faf9f6] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      {sidebarOpen && (
+        <Sidebar
+          sessions={sessions}
+          activeSessionId={activeSession.id}
+          theme={theme}
+          onSelectSession={selectSession}
+          onCreateSession={createNewSession}
+          onCreateEphemeralSession={createEphemeralSession}
+          onRenameSession={renameSession}
+          onArchiveSession={archiveSession}
+          onUnarchiveSession={unarchiveSession}
+          onDeleteSession={deleteSession}
+          onImportJson={importJson}
+          onCycleTheme={cycleTheme}
+          isArchiveLocked={isArchiveLocked}
+          hasArchivePin={hasArchivePin}
+          onRequestUnlockArchive={() => openPinModal('unlock')}
+          onLockArchive={lockArchive}
+          onConfigureArchivePin={() => openPinModal(hasArchivePin ? 'change' : 'set')}
+          onOpenCommands={() => setActiveModal('commands')}
+          onOpenShortcuts={() => setActiveModal('shortcuts')}
+        />
+      )}
 
-      <main className="flex-1 flex flex-col min-w-0 bg-gradient-to-b from-slate-50/40 to-white dark:from-slate-950 dark:to-slate-950">
-        <header className="h-13 shrink-0 px-5 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-4 bg-white/70 dark:bg-slate-900/60 backdrop-blur-md">
-          <div className="min-w-0">
-            <h1 className="text-sm font-semibold truncate text-slate-900 dark:text-slate-100">
-              {activeSession.title}
-            </h1>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500">
-              {activeSession.personas.reflector.name || 'Reflector'} ↔{' '}
-              {activeSession.personas.me.name || 'Me'} ·{' '}
-              {activeSession.messages.length} entries
-            </p>
+      <main className="flex-1 flex flex-col min-w-0 bg-gradient-to-b from-[#faf9f6] to-[#f6f4ef] dark:from-slate-950 dark:to-slate-950">
+        <header className="h-13 shrink-0 px-4 sm:px-5 border-b border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-4 bg-[#faf9f6]/85 dark:bg-slate-900/60 backdrop-blur-md">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              title={sidebarOpen ? 'Hide sidebar (Ctrl+B)' : 'Show sidebar (Ctrl+B)'}
+              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-stone-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors shrink-0"
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="w-4 h-4" />
+              ) : (
+                <PanelLeft className="w-4 h-4" />
+              )}
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-sm font-semibold truncate text-slate-900 dark:text-slate-100">
+                {activeSession.title}
+              </h1>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                {activeSession.personas.reflector.name || 'Reflector'} ↔{' '}
+                {activeSession.personas.me.name || 'Me'} ·{' '}
+                {activeSession.messages.length} entries
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
@@ -315,7 +340,7 @@ export function App() {
             )}
 
             <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5">
-          <div className="max-w-3xl mx-auto">
+          <div className="max-w-2xl mx-auto">
             {activeSession.messages.length === 0 ? (
               <div className="text-center py-16 px-4 space-y-4">
                 <div>

@@ -18,6 +18,7 @@ import {
   Check,
   X,
 } from 'lucide-react';
+import { PERSONA_COLORS } from '../constants/personas';
 import type { ChatSession } from '../types/monologue';
 
 interface SidebarProps {
@@ -282,9 +283,26 @@ export function Sidebar({
               ) : (
                 <>
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-medium truncate text-slate-800 dark:text-slate-100 inline-flex items-center gap-1">
-                      {session.isEphemeral && (
+                    <span className="text-xs font-medium truncate text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 min-w-0">
+                      {session.isEphemeral ? (
                         <EyeOff className="w-3 h-3 text-amber-500 shrink-0" />
+                      ) : (
+                        <span className="inline-flex items-center -space-x-1 shrink-0">
+                          <span
+                            className="w-2 h-2 rounded-full ring-1 ring-white dark:ring-slate-900"
+                            style={{
+                              backgroundColor:
+                                (PERSONA_COLORS[session.personas.reflector.color] ?? PERSONA_COLORS.sky).swatch,
+                            }}
+                          />
+                          <span
+                            className="w-2 h-2 rounded-full ring-1 ring-white dark:ring-slate-900"
+                            style={{
+                              backgroundColor:
+                                (PERSONA_COLORS[session.personas.me.color] ?? PERSONA_COLORS.emerald).swatch,
+                            }}
+                          />
+                        </span>
                       )}
                       <span className="truncate">{session.title}</span>
                     </span>
