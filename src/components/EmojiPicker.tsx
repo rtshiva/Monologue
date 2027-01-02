@@ -58,7 +58,7 @@ export function EmojiPicker({ onSelect }: EmojiPickerProps) {
   }, [query, activeTab, recent]);
 
   return (
-    <div className="w-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden">
+    <div className="w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden">
       {/* Search */}
       <div className="p-2 border-b border-slate-200/80 dark:border-slate-800">
         <div className="relative">

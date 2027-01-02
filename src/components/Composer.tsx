@@ -246,7 +246,7 @@ export function Composer({
     >
       {/* Popovers */}
       {showPrompts && (
-        <div className="absolute bottom-full left-4 mb-2 w-80 sm:w-96 max-h-72 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-3 z-30">
+        <div className="absolute bottom-full left-3 right-3 sm:left-4 sm:right-auto mb-2 sm:w-96 max-h-72 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-3 z-30">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-slate-800 dark:text-slate-100">
               Reflection Prompts (for {personas.reflector.name || 'Reflector'})

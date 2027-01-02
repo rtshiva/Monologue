@@ -62,12 +62,12 @@ export function SessionDetailsPopover({
   const activeCount = tags.length + (outcome ? 1 : 0);
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="sm:relative">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         title="Topics & session outcome"
-        className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+        className={`flex items-center gap-1 px-1.5 sm:px-2 py-1.5 rounded-lg text-xs font-medium transition-colors ${
           activeCount > 0
             ? 'text-slate-800 bg-stone-200/70 hover:bg-stone-200 dark:text-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700'
             : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800'
@@ -78,7 +78,7 @@ export function SessionDetailsPopover({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1.5 w-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-3.5 space-y-3.5 z-50">
+        <div className="absolute left-3 right-3 top-full mt-1.5 sm:left-auto sm:right-0 sm:w-72 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-3.5 space-y-3.5 z-50">
           {/* Topics */}
           <div className="space-y-1.5">
             <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">

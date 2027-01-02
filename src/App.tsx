@@ -357,12 +357,12 @@ export function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setSplitView((v) => !v)}
               title={splitView ? 'Switch to chat view' : 'Split Replay view (2 columns)'}
-              className={`p-2 sm:p-1.5 rounded-lg transition-colors ${
+              className={`hidden sm:inline-flex p-1.5 rounded-lg transition-colors ${
                 splitView
                   ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300'
                   : 'text-slate-500 hover:text-slate-900 hover:bg-stone-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800'
@@ -370,11 +370,11 @@ export function App() {
             >
               <Columns2 className="w-3.5 h-3.5" />
             </button>
-            <button onClick={() => setActiveModal('similar')} title="Similar Past Reflections — Offline AI (Ctrl+Shift+F)" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40 transition-colors">
+            <button onClick={() => setActiveModal('similar')} title="Similar Past Reflections — Offline AI (Ctrl+Shift+F)" className="flex items-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40 transition-colors">
               <Compass className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Similar</span>
             </button>
-            <button onClick={() => setActiveModal('insights')} title="Meta-Notes & Insights (Ctrl+I)" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
+            <button onClick={() => setActiveModal('insights')} title="Meta-Notes & Insights (Ctrl+I)" className="flex items-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
               <Sparkles className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Insights</span>
             </button>
@@ -383,7 +383,7 @@ export function App() {
               outcome={activeSession.outcome}
               onChange={updateSessionDetails}
             />
-            <button onClick={() => setActiveModal('personas')} title="Customize Voices & Colors" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
+            <button onClick={() => setActiveModal('personas')} title="Customize Voices & Colors" className="flex items-center gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Voices</span>
             </button>
@@ -393,11 +393,11 @@ export function App() {
               onExportAllBackup={handleBackupAllGuarded}
             />
             {activeSession.messages.length > 0 && !(activeSession.archivedAt && isArchiveLocked) && (
-              <button onClick={() => openDistillFor(activeSession.id)} title="Distill & Burn raw chat (keep takeaway only)" className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
+              <button onClick={() => openDistillFor(activeSession.id)} title="Distill & Burn raw chat (keep takeaway only)" className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
                 <Flame className="w-3.5 h-3.5" />
               </button>
             )}
-            <button onClick={lockScreen} title="Privacy Blur (Ctrl+L)" className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
+            <button onClick={lockScreen} title="Privacy Blur (Ctrl+L)" className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
               <EyeOff className="w-3.5 h-3.5" />
             </button>
           </div>
