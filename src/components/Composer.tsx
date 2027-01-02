@@ -242,7 +242,7 @@ export function Composer({
   return (
     <div
       ref={composerRef}
-      className="relative border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-4 pt-2.5 pb-3"
+      className="relative border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md px-3 sm:px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
       {/* Popovers */}
       {showPrompts && (
@@ -422,7 +422,7 @@ export function Composer({
           onKeyDown={handleKeyDown}
           rows={1}
           placeholder={placeholder}
-          className="flex-1 resize-none bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none py-1 max-h-36"
+          className="flex-1 resize-none bg-transparent text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none py-1 max-h-36"
         />
 
         <button

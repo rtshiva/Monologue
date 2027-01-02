@@ -255,43 +255,52 @@ export function App() {
 
   if (!isHydrated) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-white dark:bg-slate-950 text-slate-400 dark:text-slate-500 text-xs">
+      <div className="h-dvh w-screen flex items-center justify-center bg-[#faf9f6] dark:bg-slate-950 text-slate-400 dark:text-slate-500 text-xs">
         Opening reflections…
       </div>
     );
   }
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden bg-[#faf9f6] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="relative h-dvh w-screen flex overflow-hidden pt-[env(safe-area-inset-top)] bg-[#faf9f6] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {sidebarOpen && (
-        <Sidebar
-          sessions={sessions}
-          activeSessionId={activeSession.id}
-          theme={theme}
-          onSelectSession={(id) => {
-            selectSession(id);
-            if (window.innerWidth < 768) setSidebarOpen(false);
-          }}
-          onCreateSession={createNewSession}
-          onCreateEphemeralSession={createEphemeralSession}
-          onRenameSession={renameSession}
-          onArchiveSession={archiveSession}
-          onUnarchiveSession={unarchiveSession}
-          onDeleteSession={handleRequestDeleteSession}
-          onImportJson={importJson}
-          onCycleTheme={cycleTheme}
-          isArchiveLocked={isArchiveLocked}
-          hasArchivePin={hasArchivePin}
-          onRequestUnlockArchive={() => openPinModal('unlock')}
-          onLockArchive={lockArchive}
-          onConfigureArchivePin={() => openPinModal(hasArchivePin ? 'change' : 'set')}
-          onOpenCommands={() => setActiveModal('commands')}
-          onOpenShortcuts={() => setActiveModal('shortcuts')}
-        />
+        <>
+          {/* Mobile backdrop for slide-over sidebar drawer */}
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-slate-950/35 backdrop-blur-[1px] md:hidden"
+          />
+          <div className="fixed inset-y-0 left-0 z-40 pt-[env(safe-area-inset-top)] md:static md:inset-auto md:z-auto md:pt-0 flex">
+            <Sidebar
+              sessions={sessions}
+              activeSessionId={activeSession.id}
+              theme={theme}
+              onSelectSession={(id) => {
+                selectSession(id);
+                if (window.innerWidth < 768) setSidebarOpen(false);
+              }}
+              onCreateSession={createNewSession}
+              onCreateEphemeralSession={createEphemeralSession}
+              onRenameSession={renameSession}
+              onArchiveSession={archiveSession}
+              onUnarchiveSession={unarchiveSession}
+              onDeleteSession={handleRequestDeleteSession}
+              onImportJson={importJson}
+              onCycleTheme={cycleTheme}
+              isArchiveLocked={isArchiveLocked}
+              hasArchivePin={hasArchivePin}
+              onRequestUnlockArchive={() => openPinModal('unlock')}
+              onLockArchive={lockArchive}
+              onConfigureArchivePin={() => openPinModal(hasArchivePin ? 'change' : 'set')}
+              onOpenCommands={() => setActiveModal('commands')}
+              onOpenShortcuts={() => setActiveModal('shortcuts')}
+            />
+          </div>
+        </>
       )}
 
       <main className="flex-1 flex flex-col min-w-0 bg-gradient-to-b from-[#faf9f6] to-[#f6f4ef] dark:from-slate-950 dark:to-slate-950">
-        <header className="h-13 shrink-0 px-4 sm:px-5 border-b border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-4 bg-[#faf9f6]/85 dark:bg-slate-900/60 backdrop-blur-md">
+        <header className="h-13 shrink-0 px-3 sm:px-5 border-b border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-4 bg-[#faf9f6]/85 dark:bg-slate-900/60 backdrop-blur-md">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"

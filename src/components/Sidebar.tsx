@@ -155,7 +155,7 @@ export function Sidebar({
                 ? 'Search active reflections...'
                 : 'Search archived...'
             }
-            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
+            className="w-full pl-8 pr-3 py-1.5 text-base sm:text-xs rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/30"
           />
         </div>
 
@@ -307,7 +307,9 @@ export function Sidebar({
                       <span className="truncate">{session.title}</span>
                     </span>
                     <div
-                      className="hidden group-hover:flex items-center gap-0.5 shrink-0"
+                      className={`${
+                        isActive ? 'flex sm:hidden sm:group-hover:flex' : 'hidden group-hover:flex'
+                      } items-center gap-0.5 shrink-0`}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <button

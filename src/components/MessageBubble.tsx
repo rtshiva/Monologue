@@ -28,6 +28,7 @@ export function MessageBubble({
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(message.text);
   const [copied, setCopied] = useState(false);
+  const [showActions, setShowActions] = useState(false);
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -51,20 +52,26 @@ export function MessageBubble({
 
   const handleClick = (e: React.MouseEvent) => {
     if (isEditing) return;
-    // Preserve v2 power shortcuts: Ctrl+Click to flip voice, Del/Alt+Click to delete
+    // Preserve v2 power shortcuts: Ctrl+Click to flip voice
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
       if (message.role !== 'meta') {
         onFlipRole(message.id);
       }
+      return;
     }
+    // On touch devices (no hover), tap toggles the action pill cleanly
+    setShowActions((v) => !v);
   };
 
   // Centered Meta-Note
   if (message.role === 'meta') {
     return (
       <div className="group animate-message-in flex flex-col items-center my-4 px-4">
-        <div className="relative max-w-lg w-full rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 px-4 py-2.5 text-center shadow-2xs">
+        <div
+          onClick={() => !isEditing && setShowActions((v) => !v)}
+          className="relative max-w-lg w-full rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 px-4 py-2.5 text-center shadow-2xs"
+        >
           <div className="flex items-center justify-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-amber-700 dark:text-amber-300 mb-1">
             <Sparkles className="w-3 h-3" />
             <span>Meta-Note</span>
@@ -120,7 +127,11 @@ export function MessageBubble({
           )}
 
           {!isEditing && (
-            <div className="hidden group-hover:flex items-center gap-1 absolute -top-2.5 right-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-0.5 shadow-xs">
+            <div
+              className={`${
+                showActions ? 'flex' : 'hidden group-hover:flex'
+              } items-center gap-1 absolute -top-2.5 right-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-0.5 shadow-xs`}
+            >
               <button
                 onClick={handleCopy}
                 title="Copy Meta-Note"
@@ -230,14 +241,18 @@ export function MessageBubble({
         {!isEditing && (
           <>
             <span
-              className={`hidden group-hover:inline-block absolute bottom-1.5 text-[10px] text-slate-400/90 whitespace-nowrap select-none pointer-events-none ${
+              className={`${
+                showActions ? 'inline-block' : 'hidden group-hover:inline-block'
+              } absolute bottom-1.5 text-[10px] text-slate-400/90 whitespace-nowrap select-none pointer-events-none ${
                 isMe ? 'right-full mr-2' : 'left-full ml-2'
               }`}
             >
               {time}
             </span>
             <div
-              className={`hidden group-hover:flex items-center gap-1 absolute -top-3 ${
+              className={`${
+                showActions ? 'flex' : 'hidden group-hover:flex'
+              } items-center gap-1 absolute -top-3 ${
                 isMe ? 'left-2' : 'right-2'
               } bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-0.5 shadow-sm z-10`}
             >
