@@ -1,5 +1,7 @@
 export type MessageRole = 'me' | 'reflector' | 'meta';
 
+export type SessionOutcome = 'cleared' | 'decided' | 'open' | 'unhelpful';
+
 export type PersonaColorKey =
   | 'emerald'
   | 'sky'
@@ -34,6 +36,8 @@ export interface ChatSession {
   archivedAt?: string;
   /** Optional broad life categories (e.g. Work, Personal, Family, Kids) */
   tags?: string[];
+  /** Optional SRS-inspired post-session outcome feedback */
+  outcome?: SessionOutcome;
   /** Memory-only "Off the Record" session: never persisted to disk or embedded */
   isEphemeral?: boolean;
 }

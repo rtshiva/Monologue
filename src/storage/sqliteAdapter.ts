@@ -5,6 +5,7 @@ import type {
   ChatSession,
   MessageRole,
   PersonaColorKey,
+  SessionOutcome,
 } from '../types/monologue';
 import { loadStore } from '../utils/sessionFactory';
 import type { EmbeddingRecord, EmbeddingTargetType, StorageAdapter } from './adapter';
@@ -20,6 +21,7 @@ interface SessionRow {
   updated_at: string;
   archived_at: string | null;
   tags: string | null;
+  outcome: string | null;
 }
 
 interface MessageRow {
@@ -49,6 +51,15 @@ function safeColor(raw: string, fallback: PersonaColorKey): PersonaColorKey {
 
 function safeRole(raw: string): MessageRole {
   return raw === 'me' || raw === 'reflector' || raw === 'meta' ? raw : 'me';
+}
+
+function safeOutcome(raw: string | null): SessionOutcome | undefined {
+  return raw === 'cleared' ||
+    raw === 'decided' ||
+    raw === 'open' ||
+    raw === 'unhelpful'
+    ? raw
+    : undefined;
 }
 
 export class SqliteAdapter implements StorageAdapter {
@@ -164,6 +175,20 @@ export class SqliteAdapter implements StorageAdapter {
         [new Date().toISOString()]
       );
     }
+
+    const hasV4 = applied.some((r) => r.version === 4);
+    if (!hasV4) {
+      const columns = await db.select<Array<{ name: string }>>(
+        'PRAGMA table_info(sessions);'
+      );
+      if (!columns.some((c) => c.name === 'outcome')) {
+        await db.execute('ALTER TABLE sessions ADD COLUMN outcome TEXT;');
+      }
+      await db.execute(
+        'INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (4, $1);',
+        [new Date().toISOString()]
+      );
+    }
   }
 
   private async migrateFromLocalStorageIfNeeded(): Promise<void> {
@@ -238,6 +263,7 @@ export class SqliteAdapter implements StorageAdapter {
         updatedAt: s.updated_at,
         archivedAt: s.archived_at ?? undefined,
         tags,
+        outcome: safeOutcome(s.outcome),
       };
     });
   }
@@ -246,8 +272,8 @@ export class SqliteAdapter implements StorageAdapter {
     const db = this.getDb();
     await db.execute(
       `INSERT INTO sessions (
-        id, title, me_name, me_color, reflector_name, reflector_color, created_at, updated_at, archived_at, tags
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        id, title, me_name, me_color, reflector_name, reflector_color, created_at, updated_at, archived_at, tags, outcome
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
       ON CONFLICT(id) DO UPDATE SET
         title = excluded.title,
         me_name = excluded.me_name,
@@ -256,7 +282,8 @@ export class SqliteAdapter implements StorageAdapter {
         reflector_color = excluded.reflector_color,
         updated_at = excluded.updated_at,
         archived_at = excluded.archived_at,
-        tags = excluded.tags;`,
+        tags = excluded.tags,
+        outcome = excluded.outcome;`,
       [
         session.id,
         session.title,
@@ -268,6 +295,7 @@ export class SqliteAdapter implements StorageAdapter {
         session.updatedAt,
         session.archivedAt ?? null,
         session.tags && session.tags.length > 0 ? JSON.stringify(session.tags) : null,
+        session.outcome ?? null,
       ]
     );
   }

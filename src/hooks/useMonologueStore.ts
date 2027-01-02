@@ -9,6 +9,7 @@ import type {
   ChatSession,
   MessageRole,
   PersonaConfig,
+  SessionOutcome,
 } from '../types/monologue';
 import {
   exportAllBackupJson,
@@ -418,8 +419,29 @@ export function useMonologueStore({
     [activeSession, persistSafe, setSessions]
   );
 
+  const updateSessionDetails = useCallback(
+    (patch: { tags?: string[]; outcome?: SessionOutcome }) => {
+      const nextSession: ChatSession = {
+        ...activeSession,
+        tags: patch.tags,
+        outcome: patch.outcome,
+        updatedAt: new Date().toISOString(),
+      };
+      if (!nextSession.isEphemeral && adapterRef.current?.kind === 'sqlite') {
+        persistSafe(
+          adapterRef.current.upsertSessionMeta(nextSession),
+          'update details'
+        );
+      }
+      setSessions((prev) =>
+        prev.map((s) => (s.id === activeSession.id ? nextSession : s))
+      );
+    },
+    [activeSession, persistSafe, setSessions]
+  );
+
   const distillAndBurnSession = useCallback(
-    (id: string, takeaway: string, tags?: string[]) => {
+    (id: string, takeaway: string, tags?: string[], outcome?: SessionOutcome) => {
       const target = sessions.find((s) => s.id === id);
       if (!target) return;
 
@@ -454,6 +476,7 @@ export function useMonologueStore({
         isEphemeral: false,
         title: target.isEphemeral ? 'Distilled Takeaway' : target.title,
         tags: tags && tags.length > 0 ? tags : target.tags,
+        outcome: outcome ?? target.outcome,
         updatedAt: now,
         messages: [
           {
@@ -678,6 +701,7 @@ export function useMonologueStore({
     editMessage,
     deleteMessage,
     updatePersonas,
+    updateSessionDetails,
     distillAndBurnSession,
     archiveSession,
     unarchiveSession,

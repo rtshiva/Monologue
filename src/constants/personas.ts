@@ -1,4 +1,4 @@
-import type { PersonaColorKey, PersonaConfig } from '../types/monologue';
+import type { PersonaColorKey, PersonaConfig, SessionOutcome } from '../types/monologue';
 
 export interface ColorThemeTokens {
   label: string;
@@ -133,3 +133,34 @@ export const TOPIC_TAGS = [
   'Money',
   'Self',
 ] as const;
+
+export const SESSION_OUTCOMES: ReadonlyArray<{
+  id: SessionOutcome;
+  label: string;
+  activeClass: string;
+}> = [
+  {
+    id: 'cleared',
+    label: 'Cleared my head',
+    activeClass:
+      'bg-emerald-100 dark:bg-emerald-950/70 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200',
+  },
+  {
+    id: 'decided',
+    label: 'Reached a decision',
+    activeClass:
+      'bg-sky-100 dark:bg-sky-950/70 border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200',
+  },
+  {
+    id: 'open',
+    label: 'Still open',
+    activeClass:
+      'bg-slate-200 dark:bg-slate-700 border-slate-400 dark:border-slate-500 text-slate-900 dark:text-slate-100',
+  },
+  {
+    id: 'unhelpful',
+    label: "Didn't help",
+    activeClass:
+      'bg-stone-200 dark:bg-stone-700 border-stone-400 dark:border-stone-500 text-stone-900 dark:text-stone-100',
+  },
+];

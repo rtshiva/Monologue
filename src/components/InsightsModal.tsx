@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, Sparkles, X } from 'lucide-react';
-import type { ChatSession } from '../types/monologue';
+import { SESSION_OUTCOMES } from '../constants/personas';
+import type { ChatSession, SessionOutcome } from '../types/monologue';
 import { MarkdownText } from './MarkdownText';
 
 interface InsightsModalProps {
@@ -20,6 +21,7 @@ export function InsightsModal({
 }: InsightsModalProps) {
   const [scope, setScope] = useState<'current' | 'all'>('all');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [selectedOutcome, setSelectedOutcome] = useState<SessionOutcome | null>(null);
 
   const scopedSessions = useMemo(
     () =>
@@ -42,8 +44,55 @@ export function InsightsModal({
     return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
   }, [scopedSessions]);
 
+  // Calm SRS outcome counts across sessions with takeaways
+  const outcomeCounts = useMemo(() => {
+    const counts = new Map<SessionOutcome, number>();
+    for (const s of scopedSessions) {
+      if (s.outcome) {
+        counts.set(s.outcome, (counts.get(s.outcome) ?? 0) + 1);
+      }
+    }
+    return SESSION_OUTCOMES.map((o) => ({
+      ...o,
+      count: counts.get(o.id) ?? 0,
+    })).filter((o) => o.count > 0);
+  }, [scopedSessions]);
+
+  // Calm monthly summary of topics & outcomes
+  const monthlySummary = useMemo(() => {
+    const groups = new Map<
+      string,
+      { label: string; sortKey: string; sessionCount: number; topics: Map<string, number>; outcomes: Map<SessionOutcome, number> }
+    >();
+    for (const s of scopedSessions) {
+      const d = new Date(s.updatedAt);
+      if (Number.isNaN(d.getTime())) continue;
+      const sortKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const label = d.toLocaleDateString([], { month: 'long', year: 'numeric' });
+      const entry = groups.get(sortKey) ?? {
+        label,
+        sortKey,
+        sessionCount: 0,
+        topics: new Map(),
+        outcomes: new Map(),
+      };
+      entry.sessionCount += 1;
+      for (const tag of s.tags ?? []) {
+        entry.topics.set(tag, (entry.topics.get(tag) ?? 0) + 1);
+      }
+      if (s.outcome) {
+        entry.outcomes.set(s.outcome, (entry.outcomes.get(s.outcome) ?? 0) + 1);
+      }
+      groups.set(sortKey, entry);
+    }
+    return Array.from(groups.values())
+      .sort((a, b) => b.sortKey.localeCompare(a.sortKey))
+      .slice(0, 3);
+  }, [scopedSessions]);
+
   const items = scopedSessions
     .filter((s) => !selectedTag || (s.tags ?? []).includes(selectedTag))
+    .filter((s) => !selectedOutcome || s.outcome === selectedOutcome)
     .flatMap((s) =>
       s.messages
         .filter((m) => m.role === 'meta')
@@ -51,6 +100,7 @@ export function InsightsModal({
           sessionId: s.id,
           sessionTitle: s.title,
           tags: s.tags ?? [],
+          outcome: s.outcome,
           message: m,
         }))
     )
@@ -117,6 +167,43 @@ export function InsightsModal({
             </p>
           )}
 
+          {scope === 'all' && monthlySummary.length > 0 && (
+            <div className="rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 p-3 space-y-2">
+              {monthlySummary.map((month) => {
+                const topTopics = Array.from(month.topics.entries())
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([t, c]) => `${t} (${c})`)
+                  .join(' · ');
+                const outcomeText = SESSION_OUTCOMES.filter(
+                  (o) => (month.outcomes.get(o.id) ?? 0) > 0
+                )
+                  .map((o) => `${month.outcomes.get(o.id)} ${o.label.toLowerCase()}`)
+                  .join(' · ');
+
+                return (
+                  <div key={month.sortKey} className="text-[11px] leading-relaxed">
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                      {month.label}
+                    </span>{' '}
+                    <span className="text-slate-400">
+                      — {month.sessionCount} reflection{month.sessionCount === 1 ? '' : 's'}
+                    </span>
+                    {topTopics && (
+                      <span className="block text-slate-500 dark:text-slate-400">
+                        Topics: {topTopics}
+                      </span>
+                    )}
+                    {outcomeText && (
+                      <span className="block text-slate-500 dark:text-slate-400">
+                        Outcomes: {outcomeText}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {topicCounts.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pb-1">
               <button
@@ -147,6 +234,27 @@ export function InsightsModal({
             </div>
           )}
 
+          {outcomeCounts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pb-1">
+              {outcomeCounts.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() =>
+                    setSelectedOutcome((prev) => (prev === o.id ? null : o.id))
+                  }
+                  className={`text-[11px] px-2.5 py-0.5 rounded-full border transition-colors ${
+                    selectedOutcome === o.id
+                      ? o.activeClass
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700'
+                  }`}
+                >
+                  {o.label} ({o.count})
+                </button>
+              ))}
+            </div>
+          )}
+
           {items.length === 0 ? (
             <div className="text-center py-12 px-4">
               <Sparkles className="w-6 h-6 text-amber-400 mx-auto mb-2" />
@@ -159,7 +267,11 @@ export function InsightsModal({
               </p>
             </div>
           ) : (
-            items.map(({ sessionId, sessionTitle, tags, message }) => (
+            items.map(({ sessionId, sessionTitle, tags, outcome, message }) => {
+              const outcomeMeta = outcome
+                ? SESSION_OUTCOMES.find((o) => o.id === outcome)
+                : undefined;
+              return (
               <div
                 key={message.id}
                 className="rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/50 dark:bg-amber-950/20 p-3.5"
@@ -181,6 +293,13 @@ export function InsightsModal({
                         {tag}
                       </span>
                     ))}
+                    {outcomeMeta && (
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded-full border ${outcomeMeta.activeClass}`}
+                      >
+                        {outcomeMeta.label}
+                      </span>
+                    )}
                   </div>
                   {sessionId !== activeSessionId && (
                     <button
@@ -199,7 +318,8 @@ export function InsightsModal({
                   <MarkdownText text={message.text} compact />
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

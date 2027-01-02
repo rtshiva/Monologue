@@ -4,6 +4,7 @@ import type {
   ChatSession,
   PersonaColorKey,
   PersonaConfig,
+  SessionOutcome,
 } from '../types/monologue';
 import { createId, createSession } from '../utils/sessionFactory';
 
@@ -75,6 +76,13 @@ function normalizeV3Session(
           )
         )
       : undefined,
+    outcome:
+      raw.outcome === 'cleared' ||
+      raw.outcome === 'decided' ||
+      raw.outcome === 'open' ||
+      raw.outcome === 'unhelpful'
+        ? (raw.outcome as SessionOutcome)
+        : undefined,
   };
 }
 

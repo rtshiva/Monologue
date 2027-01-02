@@ -23,6 +23,7 @@ import { InsightsModal } from './components/InsightsModal';
 import { MessageBubble } from './components/MessageBubble';
 import { PersonaCustomizer } from './components/PersonaCustomizer';
 import { ResetConfirmModal } from './components/ResetConfirmModal';
+import { SessionDetailsPopover } from './components/SessionDetailsPopover';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { Sidebar } from './components/Sidebar';
 import { SimilarReflectionsModal } from './components/SimilarReflectionsModal';
@@ -58,6 +59,7 @@ export function App() {
     editMessage,
     deleteMessage,
     updatePersonas,
+    updateSessionDetails,
     distillAndBurnSession,
     archiveSession,
     unarchiveSession,
@@ -83,7 +85,9 @@ export function App() {
   const [pinModalMode, setPinModalMode] = useState<ArchivePinMode>('unlock');
   const [distillTargetId, setDistillTargetId] = useState<string | null>(null);
   const [isLocked, setIsLocked] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
   const [splitView, setSplitView] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [dismissedLoopKey, setDismissedLoopKey] = useState<string | null>(null);
@@ -264,7 +268,10 @@ export function App() {
           sessions={sessions}
           activeSessionId={activeSession.id}
           theme={theme}
-          onSelectSession={selectSession}
+          onSelectSession={(id) => {
+            selectSession(id);
+            if (window.innerWidth < 768) setSidebarOpen(false);
+          }}
           onCreateSession={createNewSession}
           onCreateEphemeralSession={createEphemeralSession}
           onRenameSession={renameSession}
@@ -333,6 +340,11 @@ export function App() {
               <Sparkles className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Insights</span>
             </button>
+            <SessionDetailsPopover
+              tags={activeSession.tags}
+              outcome={activeSession.outcome}
+              onChange={updateSessionDetails}
+            />
             <button onClick={() => setActiveModal('personas')} title="Customize Voices & Colors" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Voices</span>
@@ -589,8 +601,8 @@ export function App() {
       {activeModal === 'distill' && (
         <DistillAndBurnModal
           session={distillTargetSession}
-          onConfirm={(takeaway, tags) =>
-            distillAndBurnSession(distillTargetSession.id, takeaway, tags)
+          onConfirm={(takeaway, tags, outcome) =>
+            distillAndBurnSession(distillTargetSession.id, takeaway, tags, outcome)
           }
           onDeleteAll={() => deleteSession(distillTargetSession.id)}
           onClose={() => {

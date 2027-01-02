@@ -73,11 +73,25 @@ describe('parseImportedJson', () => {
     const raw = JSON.stringify({
       title: 'Tagged',
       tags: [' Work ', 'Work', '', 42, 'Family'],
+      outcome: 'cleared',
       messages: [],
     });
     const result = parseImportedJson(raw, 'Fallback');
     expect(result.kind).toBe('single');
     if (result.kind !== 'single') return;
     expect(result.session.tags).toEqual(['Work', 'Family']);
+    expect(result.session.outcome).toBe('cleared');
+  });
+
+  it('drops unrecognized outcome values on import', () => {
+    const raw = JSON.stringify({
+      title: 'BadOutcome',
+      outcome: 'amazing',
+      messages: [],
+    });
+    const result = parseImportedJson(raw, 'Fallback');
+    expect(result.kind).toBe('single');
+    if (result.kind !== 'single') return;
+    expect(result.session.outcome).toBeUndefined();
   });
 });

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Flame, Sparkles, X } from 'lucide-react';
-import { TOPIC_TAGS } from '../constants/personas';
-import type { ChatSession } from '../types/monologue';
+import { SESSION_OUTCOMES, TOPIC_TAGS } from '../constants/personas';
+import type { ChatSession, SessionOutcome } from '../types/monologue';
 
 interface DistillAndBurnModalProps {
   session: ChatSession;
-  onConfirm: (takeaway: string, tags: string[]) => void;
+  onConfirm: (takeaway: string, tags: string[], outcome?: SessionOutcome) => void;
   onDeleteAll?: () => void;
   onClose: () => void;
 }
@@ -26,6 +26,9 @@ export function DistillAndBurnModal({
   const [selectedTags, setSelectedTags] = useState<string[]>(
     () => session.tags ?? []
   );
+  const [selectedOutcome, setSelectedOutcome] = useState<SessionOutcome | undefined>(
+    () => session.outcome
+  );
 
   const toggleTag = (tag: string) => {
     setSelectedTags((prev) =>
@@ -35,7 +38,7 @@ export function DistillAndBurnModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onConfirm(takeaway.trim(), selectedTags);
+    onConfirm(takeaway.trim(), selectedTags, selectedOutcome);
     onClose();
   };
 
@@ -124,6 +127,37 @@ export function DistillAndBurnModal({
                 );
               })}
             </div>
+          </div>
+
+          {/* Optional SRS-inspired 4-state outcome */}
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              How did this session land? (optional)
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {SESSION_OUTCOMES.map((item) => {
+                const active = selectedOutcome === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() =>
+                      setSelectedOutcome((prev) => (prev === item.id ? undefined : item.id))
+                    }
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                      active
+                        ? item.activeClass
+                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[10px] text-slate-400 dark:text-slate-500">
+              Was I kind to myself here?
+            </p>
           </div>
 
           <div className="flex items-center justify-between gap-2 pt-1">
