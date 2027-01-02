@@ -134,7 +134,7 @@ export function EmojiPicker({ onSelect }: EmojiPickerProps) {
       {/* OS picker hint */}
       <div className="px-2.5 py-1.5 border-t border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 text-[10px] text-slate-400 flex items-center justify-between">
         <span>Offline curated set</span>
-        <span>
+        <span className="hidden sm:inline">
           More: <kbd className="font-mono font-medium">Win + .</kbd>
         </span>
       </div>

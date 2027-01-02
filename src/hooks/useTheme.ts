@@ -15,6 +15,12 @@ export function useTheme(activeSessionId: string) {
       const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
       root.classList.toggle('dark', isDark);
+
+      // Keep mobile browser / iOS PWA status bar matched to the active theme
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', isDark ? '#020617' : '#faf9f6');
+      }
     };
     apply();
     const mq = window.matchMedia('(prefers-color-scheme: dark)');

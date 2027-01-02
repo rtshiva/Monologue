@@ -306,7 +306,7 @@ export function App() {
               type="button"
               onClick={toggleSidebar}
               title={sidebarOpen ? 'Hide sidebar (Ctrl+B)' : 'Show sidebar (Ctrl+B)'}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-stone-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors shrink-0"
+              className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-stone-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors shrink-0"
             >
               {sidebarOpen ? (
                 <PanelLeftClose className="w-4 h-4" />
@@ -333,7 +333,7 @@ export function App() {
               type="button"
               onClick={() => setSplitView((v) => !v)}
               title={splitView ? 'Switch to chat view' : 'Split Replay view (2 columns)'}
-              className={`p-1.5 rounded-lg transition-colors ${
+              className={`p-2 sm:p-1.5 rounded-lg transition-colors ${
                 splitView
                   ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300'
                   : 'text-slate-500 hover:text-slate-900 hover:bg-stone-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800'
@@ -364,11 +364,11 @@ export function App() {
               onExportAllBackup={handleBackupAllGuarded}
             />
             {activeSession.messages.length > 0 && !(activeSession.archivedAt && isArchiveLocked) && (
-              <button onClick={() => openDistillFor(activeSession.id)} title="Distill & Burn raw chat (keep takeaway only)" className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
+              <button onClick={() => openDistillFor(activeSession.id)} title="Distill & Burn raw chat (keep takeaway only)" className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
                 <Flame className="w-3.5 h-3.5" />
               </button>
             )}
-            <button onClick={lockScreen} title="Privacy Blur (Ctrl+L)" className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
+            <button onClick={lockScreen} title="Privacy Blur (Ctrl+L)" className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 transition-colors">
               <EyeOff className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -486,14 +486,14 @@ export function App() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2 max-w-md mx-auto pt-1">
-                  <button onClick={() => setActiveRole('reflector')} className="text-[11px] px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors">
-                    Press <kbd className="font-mono font-semibold">Tab</kbd> to switch voices
+                  <button onClick={() => setActiveRole('reflector')} className="hidden sm:inline-flex text-[11px] px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors">
+                    Press <kbd className="font-mono font-semibold mx-1">Tab</kbd> to switch voices
                   </button>
                   <button onClick={() => setActiveRole('meta')} className="text-[11px] px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-950/40 dark:hover:bg-amber-950/60 text-amber-800 dark:text-amber-300 transition-colors">
                     Drop a centered Meta-Note
                   </button>
-                  <button onClick={() => setActiveModal('commands')} className="text-[11px] px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors">
-                    <kbd className="font-mono font-semibold">Ctrl+K</kbd> for all commands
+                  <button onClick={() => setActiveModal('commands')} className="hidden sm:inline-flex text-[11px] px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors">
+                    <kbd className="font-mono font-semibold mr-1">Ctrl+K</kbd> for all commands
                   </button>
                 </div>
               </div>

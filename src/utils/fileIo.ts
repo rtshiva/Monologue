@@ -25,6 +25,22 @@ async function saveTextFile(
     return true;
   }
 
+  // On mobile/iOS PWA, prefer the native Share Sheet so users can save to Files/Notes/AirDrop
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    const file = new File([content], defaultFileName, { type: mimeType });
+    if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: defaultFileName });
+        return true;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return false;
+        }
+        // Fall through to standard download if share fails
+      }
+    }
+  }
+
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
