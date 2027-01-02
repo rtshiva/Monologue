@@ -58,7 +58,7 @@ export function ExportMenu({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-40">
+        <div className="absolute right-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 z-50">
           <button
             type="button"
             onClick={() => run(onExportMarkdown)}

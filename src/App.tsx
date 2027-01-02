@@ -74,10 +74,12 @@ export function App() {
   const {
     hasPin: hasArchivePin,
     isArchiveLocked,
+    requireOnLaunch,
     unlock: unlockArchive,
     lock: lockArchive,
     setPin: setArchivePin,
     removePin: removeArchivePin,
+    toggleRequireOnLaunch,
   } = useArchiveLock();
 
   const [activeRole, setActiveRole] = useState<MessageRole>('me');
@@ -215,6 +217,14 @@ export function App() {
             ...(isArchiveLocked
               ? [{ id: 'unlock-archive', label: 'Unlock Archive…', category: 'Privacy', onRun: () => openPinModal('unlock') }]
               : [{ id: 'lock-archive', label: 'Lock Archive Now', category: 'Privacy', onRun: lockArchive }]),
+            {
+              id: 'toggle-launch-pin',
+              label: requireOnLaunch
+                ? 'Disable PIN Prompt on App Launch'
+                : 'Require PIN on App Launch',
+              category: 'Privacy',
+              onRun: toggleRequireOnLaunch,
+            },
             { id: 'change-archive-pin', label: 'Change Archive PIN…', category: 'Privacy', onRun: () => openPinModal('change') },
             { id: 'remove-archive-pin', label: 'Remove Archive PIN…', category: 'Privacy', onRun: () => openPinModal('remove') },
           ]
@@ -243,7 +253,9 @@ export function App() {
       lockScreen,
       hasArchivePin,
       isArchiveLocked,
+      requireOnLaunch,
       lockArchive,
+      toggleRequireOnLaunch,
       openPinModal,
       openDistillFor,
       cycleTheme,
@@ -257,6 +269,23 @@ export function App() {
     return (
       <div className="h-dvh w-screen flex items-center justify-center bg-[#faf9f6] dark:bg-slate-950 text-slate-400 dark:text-slate-500 text-xs">
         Opening reflections…
+      </div>
+    );
+  }
+
+  // If PIN-on-launch is enabled (default in installed PWA when a PIN is set),
+  // gate the whole app until unlocked
+  if (hasArchivePin && requireOnLaunch && isArchiveLocked) {
+    return (
+      <div className="h-dvh w-screen flex items-center justify-center bg-[#faf9f6] dark:bg-slate-950 p-4">
+        <ArchivePinModal
+          mode="unlock"
+          hideCancel
+          onUnlock={unlockArchive}
+          onSetPin={setArchivePin}
+          onRemovePin={removeArchivePin}
+          onClose={() => {}}
+        />
       </div>
     );
   }
@@ -300,8 +329,8 @@ export function App() {
       )}
 
       <main className="flex-1 flex flex-col min-w-0 bg-gradient-to-b from-[#faf9f6] to-[#f6f4ef] dark:from-slate-950 dark:to-slate-950">
-        <header className="h-13 shrink-0 px-3 sm:px-5 border-b border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-4 bg-[#faf9f6]/85 dark:bg-slate-900/60 backdrop-blur-md">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="relative z-30 h-13 shrink-0 px-3 sm:px-5 border-b border-stone-200/80 dark:border-slate-800 flex items-center justify-between gap-2 sm:gap-4 bg-[#faf9f6]/85 dark:bg-slate-900/60 backdrop-blur-md">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
               type="button"
               onClick={toggleSidebar}
@@ -318,7 +347,7 @@ export function App() {
               <h1 className="text-sm font-semibold truncate text-slate-900 dark:text-slate-100">
                 {activeSession.title}
               </h1>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500">
+              <p className="hidden sm:block text-[11px] text-slate-400 dark:text-slate-500 truncate whitespace-nowrap">
                 {activeSession.personas.reflector.name || 'Reflector'} ↔{' '}
                 {activeSession.personas.me.name || 'Me'} ·{' '}
                 {activeSession.messages.length} entries
@@ -473,7 +502,11 @@ export function App() {
                 onScroll={handleScroll}
                 className="flex-1 overflow-y-auto px-4 sm:px-8 py-5"
               >
-          <div className={splitView ? 'max-w-4xl mx-auto' : 'max-w-2xl mx-auto'}>
+          <div
+            className={`${
+              splitView ? 'max-w-4xl' : 'max-w-2xl'
+            } mx-auto min-h-full flex flex-col justify-end`}
+          >
             {activeSession.messages.length === 0 ? (
               <div className="text-center py-16 px-4 space-y-4">
                 <div>

@@ -117,9 +117,11 @@ export function Sidebar({
       {/* Header */}
       <div className="px-4 pt-4 pb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-sky-500 text-white text-sm font-semibold shadow-sm">
-            M
-          </span>
+          <img
+            src="./pwa-192.png"
+            alt="Monologue"
+            className="h-7 w-7 rounded-lg object-contain shrink-0"
+          />
           <span className="font-semibold tracking-tight text-slate-900 dark:text-slate-100">
             Monologue
           </span>
@@ -348,7 +350,9 @@ export function Sidebar({
                     </div>
                   </div>
                   <p className="text-[11px] truncate text-slate-400 dark:text-slate-500">
-                    {lastMsg ? lastMsg.text : 'Empty reflection'}
+                    {lastMsg
+                      ? lastMsg.text.replace(/\*\*|`|#>?\s?/g, '')
+                      : 'Empty reflection'}
                   </p>
                 </>
               )}
@@ -377,38 +381,49 @@ export function Sidebar({
       </div>
 
       {/* Footer */}
-      <div className="p-2.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-1">
-        <button
-          onClick={onImportJson}
-          title="Import JSON chat"
-          className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
-        >
-          <FileUp className="w-3.5 h-3.5" />
-          <span>Import</span>
-        </button>
+      <div className="border-t border-slate-200/80 dark:border-slate-800">
+        <div className="p-2.5 pb-1.5 flex items-center justify-between gap-1">
+          <button
+            onClick={onImportJson}
+            title="Import JSON chat"
+            className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <FileUp className="w-3.5 h-3.5" />
+            <span>Import</span>
+          </button>
 
-        <div className="flex items-center gap-0.5">
-          <button
-            onClick={onOpenCommands}
-            title="Command Palette (Ctrl+K)"
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            <Command className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={onOpenShortcuts}
-            title="Shortcuts & Guide (F1)"
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={onCycleTheme}
-            title={themeLabel}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
-          >
-            <ThemeIcon className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-0.5">
+            <button
+              onClick={onOpenCommands}
+              title="Command Palette (Ctrl+K)"
+              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <Command className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={onOpenShortcuts}
+              title="Shortcuts & Guide (F1)"
+              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={onCycleTheme}
+              title={themeLabel}
+              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <ThemeIcon className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+        <div className="px-3 pb-2 text-[10px] text-slate-400/80 dark:text-slate-500/80 truncate">
+          v{__APP_VERSION__} · Built{' '}
+          {new Date(__BUILD_TIME__).toLocaleString([], {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
         </div>
       </div>
     </aside>

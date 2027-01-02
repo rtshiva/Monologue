@@ -67,3 +67,36 @@ export function clearArchivePin(): void {
     // Ignore storage errors
   }
 }
+
+const REQUIRE_ON_LAUNCH_KEY = 'monologue_v3_require_pin_on_launch';
+
+export function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as { standalone?: boolean }).standalone === true
+  );
+}
+
+/**
+ * Defaults to true when opened as an installed PWA (so opening from phone home screen
+ * always asks for PIN once a PIN is set). Can be toggled explicitly via Command Palette.
+ */
+export function getRequirePinOnLaunch(): boolean {
+  try {
+    const raw = localStorage.getItem(REQUIRE_ON_LAUNCH_KEY);
+    if (raw === '1') return true;
+    if (raw === '0') return false;
+  } catch {
+    // Ignore storage errors
+  }
+  return isStandalonePwa();
+}
+
+export function setRequirePinOnLaunch(enabled: boolean): void {
+  try {
+    localStorage.setItem(REQUIRE_ON_LAUNCH_KEY, enabled ? '1' : '0');
+  } catch {
+    // Ignore storage errors
+  }
+}

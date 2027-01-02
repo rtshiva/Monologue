@@ -92,6 +92,16 @@ export function ShortcutsModal({ onClose }: ShortcutsModalProps) {
               ))}
             </div>
           </section>
+          <p className="text-[10px] text-center text-slate-400 dark:text-slate-500 pt-1">
+            Monologue v{__APP_VERSION__} · Built{' '}
+            {new Date(__BUILD_TIME__).toLocaleString([], {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </p>
         </div>
       </div>
     </div>

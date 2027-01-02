@@ -1,14 +1,19 @@
 import { useCallback, useState } from 'react';
 import {
   clearArchivePin,
+  getRequirePinOnLaunch,
   hasArchivePin,
   saveArchivePin,
+  setRequirePinOnLaunch,
   verifyArchivePin,
 } from '../utils/archivePin';
 
 export function useArchiveLock() {
   const [hasPin, setHasPin] = useState<boolean>(() => hasArchivePin());
   const [isUnlocked, setIsUnlocked] = useState<boolean>(() => !hasArchivePin());
+  const [requireOnLaunch, setRequireOnLaunchState] = useState<boolean>(() =>
+    getRequirePinOnLaunch()
+  );
 
   const isArchiveLocked = hasPin && !isUnlocked;
 
@@ -41,12 +46,22 @@ export function useArchiveLock() {
     return true;
   }, []);
 
+  const toggleRequireOnLaunch = useCallback(() => {
+    setRequireOnLaunchState((prev) => {
+      const next = !prev;
+      setRequirePinOnLaunch(next);
+      return next;
+    });
+  }, []);
+
   return {
     hasPin,
     isArchiveLocked,
+    requireOnLaunch,
     unlock,
     lock,
     setPin,
     removePin,
+    toggleRequireOnLaunch,
   };
 }

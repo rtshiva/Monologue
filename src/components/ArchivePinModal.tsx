@@ -10,6 +10,7 @@ interface ArchivePinModalProps {
   onRemovePin: (currentPin: string) => Promise<boolean>;
   onSuccess?: () => void;
   onClose: () => void;
+  hideCancel?: boolean;
 }
 
 export function ArchivePinModal({
@@ -19,6 +20,7 @@ export function ArchivePinModal({
   onRemovePin,
   onSuccess,
   onClose,
+  hideCancel = false,
 }: ArchivePinModalProps) {
   const [currentPin, setCurrentPin] = useState('');
   const [newPin, setNewPin] = useState('');
@@ -108,13 +110,15 @@ export function ArchivePinModal({
             )}
             <h2 className="text-sm font-semibold">{title}</h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {!hideCancel && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         <div className="p-5 space-y-3.5">
@@ -189,13 +193,15 @@ export function ArchivePinModal({
           )}
 
           <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
-            >
-              Cancel
-            </button>
+            {!hideCancel && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+            )}
             <button
               type="submit"
               disabled={isBusy}

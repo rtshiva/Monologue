@@ -2,17 +2,22 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import pkg from './package.json' with { type: 'json' }
 
 // https://vite.dev/config/
 export default defineConfig({
   // Use relative base for GitHub Pages via VITE_BASE_PATH=/Monologue/, '/' for Tauri
   base: process.env.VITE_BASE_PATH ?? '/',
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'pwa-192.png', 'pwa-512.png'],
+      includeAssets: ['favicon.png', 'pwa-192.png', 'pwa-512.png'],
       manifest: {
         name: 'Monologue',
         short_name: 'Monologue',
@@ -25,7 +30,7 @@ export default defineConfig({
         icons: [
           {
             src: 'pwa-192.png',
-            sizes: '128x128',
+            sizes: '192x192',
             type: 'image/png',
           },
           {
