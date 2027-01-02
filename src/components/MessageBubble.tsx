@@ -94,23 +94,23 @@ export function MessageBubble({
                   }
                 }}
                 rows={2}
-                className="w-full text-xs rounded-lg p-2 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-slate-800 dark:text-slate-100 focus:outline-none"
+                className="w-full text-base sm:text-xs rounded-lg p-2 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-slate-800 dark:text-slate-100 focus:outline-none"
               />
-              <div className="flex justify-end gap-1">
+              <div className="flex justify-end gap-1.5">
                 <button
                   onClick={() => {
                     setDraft(message.text);
                     setIsEditing(false);
                   }}
-                  className="p-1 rounded text-slate-500 hover:text-slate-700"
+                  className="p-2 sm:p-1 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-amber-100/70 dark:hover:bg-amber-900/40"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
                 <button
                   onClick={commitEdit}
-                  className="p-1 rounded text-emerald-600 hover:text-emerald-700"
+                  className="p-2 sm:p-1 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                 >
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
               </div>
             </div>
@@ -130,31 +130,35 @@ export function MessageBubble({
             <div
               className={`${
                 showActions ? 'flex' : 'hidden group-hover:flex'
-              } items-center gap-1 absolute -top-2.5 right-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-0.5 shadow-xs`}
+              } items-center gap-0.5 sm:gap-1 absolute -top-11 sm:-top-2.5 right-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-1 sm:py-0.5 shadow-md sm:shadow-xs z-10`}
             >
               <button
                 onClick={handleCopy}
                 title="Copy Meta-Note"
-                className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                className="p-2 sm:p-0.5 rounded-full text-slate-500 sm:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 active:bg-slate-200 dark:active:bg-slate-700 transition-colors"
               >
-                {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                {copied ? <Check className="w-4 h-4 sm:w-3 sm:h-3 text-emerald-500" /> : <Copy className="w-4 h-4 sm:w-3 sm:h-3" />}
               </button>
               <button
-                onClick={() => {
+                onClick={(e) => {
+                  e.stopPropagation();
                   setDraft(message.text);
                   setIsEditing(true);
                 }}
                 title="Edit Meta-Note"
-                className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                className="p-2 sm:p-0.5 rounded-full text-slate-500 sm:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 active:bg-slate-200 dark:active:bg-slate-700 transition-colors"
               >
-                <Pencil className="w-3 h-3" />
+                <Pencil className="w-4 h-4 sm:w-3 sm:h-3" />
               </button>
               <button
-                onClick={() => onDelete(message.id)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(message.id);
+                }}
                 title="Delete"
-                className="p-0.5 text-slate-400 hover:text-rose-600"
+                className="p-2 sm:p-0.5 rounded-full text-slate-500 sm:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:bg-rose-100 transition-colors"
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2 className="w-4 h-4 sm:w-3 sm:h-3" />
               </button>
             </div>
           )}
@@ -213,23 +217,23 @@ export function MessageBubble({
                 }
               }}
               rows={2}
-              className="w-full text-sm rounded-lg p-2 bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none"
+              className="w-full text-base sm:text-sm rounded-lg p-2 bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none"
             />
-            <div className="flex justify-end gap-1">
+            <div className="flex justify-end gap-1.5">
               <button
                 onClick={() => {
                   setDraft(message.text);
                   setIsEditing(false);
                 }}
-                className="p-1 rounded text-slate-500 hover:text-slate-700"
+                className="p-2 sm:p-1 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               </button>
               <button
                 onClick={commitEdit}
-                className="p-1 rounded text-emerald-600 hover:text-emerald-700"
+                className="p-2 sm:p-1 rounded-lg text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
               >
-                <Check className="w-3.5 h-3.5" />
+                <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
               </button>
             </div>
           </div>
@@ -252,16 +256,16 @@ export function MessageBubble({
             <div
               className={`${
                 showActions ? 'flex' : 'hidden group-hover:flex'
-              } items-center gap-1 absolute -top-3 ${
-                isMe ? 'left-2' : 'right-2'
-              } bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-0.5 shadow-sm z-10`}
+              } items-center gap-0.5 sm:gap-1 absolute -top-11 sm:-top-3 ${
+                isMe ? 'right-0 sm:left-2 sm:right-auto' : 'left-0 sm:right-2 sm:left-auto'
+              } bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-1 sm:py-0.5 shadow-md sm:shadow-sm z-10`}
             >
               <button
                 onClick={handleCopy}
                 title="Copy message"
-                className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                className="p-2 sm:p-0.5 rounded-full text-slate-500 sm:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 active:bg-slate-200 dark:active:bg-slate-700 transition-colors"
               >
-                {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                {copied ? <Check className="w-4 h-4 sm:w-3 sm:h-3 text-emerald-500" /> : <Copy className="w-4 h-4 sm:w-3 sm:h-3" />}
               </button>
             {hasFirstPersonPronouns(message.text) && (
               <button
@@ -272,9 +276,9 @@ export function MessageBubble({
                   setIsEditing(true);
                 }}
                 title="Preview I → You reframe"
-                className="p-0.5 text-slate-400 hover:text-sky-600 dark:hover:text-sky-400"
+                className="p-2 sm:p-0.5 rounded-full text-slate-500 sm:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 active:bg-sky-100 transition-colors"
               >
-                <Repeat2 className="w-3 h-3" />
+                <Repeat2 className="w-4 h-4 sm:w-3 sm:h-3" />
               </button>
             )}
             <button
@@ -283,9 +287,9 @@ export function MessageBubble({
                 onFlipRole(message.id);
               }}
               title="Switch voice (Ctrl+Click)"
-              className="p-0.5 text-slate-400 hover:text-sky-600 dark:hover:text-sky-400"
+              className="p-2 sm:p-0.5 rounded-full text-slate-500 sm:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/40 active:bg-sky-100 transition-colors"
             >
-              <ArrowLeftRight className="w-3 h-3" />
+              <ArrowLeftRight className="w-4 h-4 sm:w-3 sm:h-3" />
             </button>
             <button
               onClick={(e) => {
@@ -294,9 +298,9 @@ export function MessageBubble({
                 setIsEditing(true);
               }}
               title="Edit (Double-click)"
-              className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              className="p-2 sm:p-0.5 rounded-full text-slate-500 sm:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/70 active:bg-slate-200 dark:active:bg-slate-700 transition-colors"
             >
-              <Pencil className="w-3 h-3" />
+              <Pencil className="w-4 h-4 sm:w-3 sm:h-3" />
             </button>
             <button
               onClick={(e) => {
@@ -304,9 +308,9 @@ export function MessageBubble({
                 onDelete(message.id);
               }}
               title="Delete"
-              className="p-0.5 text-slate-400 hover:text-rose-600"
+              className="p-2 sm:p-0.5 rounded-full text-slate-500 sm:text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:bg-rose-100 transition-colors"
             >
-              <Trash2 className="w-3 h-3" />
+              <Trash2 className="w-4 h-4 sm:w-3 sm:h-3" />
             </button>
             </div>
           </>
