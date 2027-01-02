@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Lock, ShieldCheck, X } from 'lucide-react';
 
 export type ArchivePinMode = 'unlock' | 'set' | 'change' | 'remove';
@@ -27,6 +27,16 @@ export function ArchivePinModal({
   const [confirmPin, setConfirmPin] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const primaryInputRef = useRef<HTMLInputElement>(null);
+
+  // Only auto-focus on fine-pointer (desktop) devices.
+  // On iOS Safari / standalone PWA, programmatic autoFocus on a password input
+  // mounted after a tap can wedge the keyboard responder with no cursor.
+  useEffect(() => {
+    if (window.matchMedia('(pointer: fine)').matches) {
+      primaryInputRef.current?.focus();
+    }
+  }, [mode]);
 
   const title =
     mode === 'unlock'
@@ -93,8 +103,12 @@ export function ArchivePinModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4"
-      onClick={onClose}
+      className={
+        hideCancel
+          ? 'w-full flex items-center justify-center'
+          : 'fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4'
+      }
+      onClick={hideCancel ? undefined : onClose}
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
@@ -145,13 +159,18 @@ export function ArchivePinModal({
                 {mode === 'unlock' ? 'PIN' : 'Current PIN'}
               </label>
               <input
-                autoFocus
+                ref={primaryInputRef}
                 type="password"
                 inputMode="numeric"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint={mode === 'unlock' || mode === 'remove' ? 'done' : 'next'}
                 value={currentPin}
                 onChange={(e) => setCurrentPin(e.target.value)}
                 placeholder="Enter PIN"
-                className="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                className="w-full px-3 py-2 text-base sm:text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
               />
             </div>
           )}
@@ -163,13 +182,18 @@ export function ArchivePinModal({
                   {mode === 'set' ? 'New PIN (4+ characters)' : 'New PIN'}
                 </label>
                 <input
-                  autoFocus={mode === 'set'}
+                  ref={mode === 'set' ? primaryInputRef : undefined}
                   type="password"
                   inputMode="numeric"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="next"
                   value={newPin}
                   onChange={(e) => setNewPin(e.target.value)}
                   placeholder="Enter new PIN"
-                  className="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                  className="w-full px-3 py-2 text-base sm:text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
                 />
               </div>
               <div className="space-y-1">
@@ -179,10 +203,15 @@ export function ArchivePinModal({
                 <input
                   type="password"
                   inputMode="numeric"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  enterKeyHint="done"
                   value={confirmPin}
                   onChange={(e) => setConfirmPin(e.target.value)}
                   placeholder="Re-enter PIN"
-                  className="w-full px-3 py-2 text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                  className="w-full px-3 py-2 text-base sm:text-sm rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
                 />
               </div>
             </>
