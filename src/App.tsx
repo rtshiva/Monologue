@@ -170,16 +170,23 @@ export function App() {
     }
     lockArchive();
     setActiveModal('none');
-    setIsLocked(true);
-  }, [lockArchive]);
+    // When PIN-on-launch is enabled, the fullscreen ArchivePinModal itself gates
+    // the app. Setting isLocked=true as well would skip rendering the Privacy Blur
+    // overlay while useGlobalShortcuts blocks every keystroke in capture phase.
+    if (!(hasArchivePin && requireOnLaunch)) {
+      setIsLocked(true);
+    }
+  }, [lockArchive, hasArchivePin, requireOnLaunch]);
 
   const unlockScreen = useCallback(() => setIsLocked(false), []);
 
+  const isPinGateActive = hasArchivePin && requireOnLaunch && isArchiveLocked;
+
   // Auto-lock Privacy Blur + Archive after 5 minutes of inactivity
-  useIdleLock(!isLocked, lockScreen);
+  useIdleLock(!isLocked && !isPinGateActive, lockScreen);
 
   useGlobalShortcuts({
-    isLocked,
+    isLocked: isLocked && !isPinGateActive,
     activeModal,
     onUnlock: unlockScreen,
     onLock: lockScreen,
@@ -276,13 +283,17 @@ export function App() {
 
   // If PIN-on-launch is enabled (default in installed PWA when a PIN is set),
   // gate the whole app until unlocked
-  if (hasArchivePin && requireOnLaunch && isArchiveLocked) {
+  if (isPinGateActive) {
     return (
       <div className="h-dvh w-screen flex items-center justify-center bg-[#faf9f6] dark:bg-slate-950 p-4">
         <ArchivePinModal
           mode="unlock"
           hideCancel
-          onUnlock={unlockArchive}
+          onUnlock={async (pin) => {
+            const ok = await unlockArchive(pin);
+            if (ok) setIsLocked(false);
+            return ok;
+          }}
           onSetPin={setArchivePin}
           onRemovePin={removeArchivePin}
           onClose={() => {}}
