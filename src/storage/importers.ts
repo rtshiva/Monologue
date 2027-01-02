@@ -65,6 +65,16 @@ function normalizeV3Session(
       typeof raw.archivedAt === 'string' && raw.archivedAt.trim()
         ? raw.archivedAt
         : undefined,
+    tags: Array.isArray(raw.tags)
+      ? Array.from(
+          new Set(
+            raw.tags
+              .filter((t): t is string => typeof t === 'string')
+              .map((t) => t.trim())
+              .filter(Boolean)
+          )
+        )
+      : undefined,
   };
 }
 

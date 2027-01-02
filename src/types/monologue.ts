@@ -32,6 +32,8 @@ export interface ChatSession {
   createdAt: string;
   updatedAt: string;
   archivedAt?: string;
+  /** Optional broad life categories (e.g. Work, Personal, Family, Kids) */
+  tags?: string[];
   /** Memory-only "Off the Record" session: never persisted to disk or embedded */
   isEphemeral?: boolean;
 }

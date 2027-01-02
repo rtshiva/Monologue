@@ -33,8 +33,36 @@ export function Composer({
   const [text, setText] = useState('');
   const [showEmojis, setShowEmojis] = useState(false);
   const [showPrompts, setShowPrompts] = useState(false);
+  const [isCtrlHeld, setIsCtrlHeld] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
+
+  // Live preview of the opposite voice while holding Ctrl (or Cmd on macOS)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Control' || e.key === 'Meta') setIsCtrlHeld(true);
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'Control' || e.key === 'Meta') setIsCtrlHeld(false);
+    };
+    const onBlur = () => setIsCtrlHeld(false);
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
+
+  const effectiveRole: MessageRole =
+    isCtrlHeld && activeRole !== 'meta'
+      ? activeRole === 'me'
+        ? 'reflector'
+        : 'me'
+      : activeRole;
 
   // Instant, zero-model Layer 1 NLP helpers analyzing the LAST sent message
   // (never distracting you while typing your own draft)
@@ -107,18 +135,32 @@ export function Composer({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Tab flips between Me and Reflector for effortless back-and-forth
+    // Shift+Tab cycles all 3 modes (Reflector -> Me -> Meta-Note) without leaving the box
+    if (e.key === 'Tab' && e.shiftKey) {
+      e.preventDefault();
+      const order: MessageRole[] = ['reflector', 'me', 'meta'];
+      const next = order[(order.indexOf(activeRole) + 1) % order.length];
+      onChangeRole(next);
+      return;
+    }
+
+    // Tab flips between Me and Reflector for fast back-and-forth (never leaves textarea)
     if (e.key === 'Tab' && !e.shiftKey) {
       e.preventDefault();
       onChangeRole(activeRole === 'me' ? 'reflector' : 'me');
       return;
     }
 
-    // Ctrl+Enter sends as the opposite voice
+    // Ctrl+Enter sends as the opposite voice (stays Meta-Note when in Meta-Note mode, matching preview)
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
-      const opposite: MessageRole = activeRole === 'me' ? 'reflector' : 'me';
-      submit(opposite);
+      const target: MessageRole =
+        activeRole === 'meta'
+          ? 'meta'
+          : activeRole === 'me'
+          ? 'reflector'
+          : 'me';
+      submit(target);
       return;
     }
 
@@ -146,37 +188,54 @@ export function Composer({
     });
   };
 
+  const autoResizeTextarea = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  };
+
+  const insertDecisionCard = () => {
+    onChangeRole('meta');
+    setText(DECISION_CARD_TEMPLATE);
+    requestAnimationFrame(() => {
+      autoResizeTextarea();
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      const pos = '**Decision:** '.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
   const applyPrompt = (prompt: string, targetRole: 'me' | 'reflector' = 'reflector') => {
     onChangeRole(targetRole);
     setText(prompt);
     setShowPrompts(false);
     requestAnimationFrame(() => {
-      const el = textareaRef.current;
-      if (!el) return;
-      el.style.height = 'auto';
-      el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-      el.focus();
+      autoResizeTextarea();
+      textareaRef.current?.focus();
     });
   };
 
   const activeRing =
-    activeRole === 'me'
+    effectiveRole === 'me'
       ? meColor.ring
-      : activeRole === 'reflector'
+      : effectiveRole === 'reflector'
       ? refColor.ring
       : 'ring-amber-500/40';
 
   const activeTint =
-    activeRole === 'me'
-      ? 'bg-emerald-50/35 dark:bg-emerald-950/15'
-      : activeRole === 'reflector'
-      ? 'bg-sky-50/35 dark:bg-sky-950/15'
-      : 'bg-amber-50/45 dark:bg-amber-950/20';
+    effectiveRole === 'me'
+      ? 'bg-emerald-50/45 dark:bg-emerald-950/20 border-emerald-300/80 dark:border-emerald-800/70'
+      : effectiveRole === 'reflector'
+      ? 'bg-sky-50/45 dark:bg-sky-950/20 border-sky-300/80 dark:border-sky-800/70'
+      : 'bg-amber-50/45 dark:bg-amber-950/20 border-amber-300/80 dark:border-amber-800/70';
 
   const placeholder =
-    activeRole === 'meta'
+    effectiveRole === 'meta'
       ? 'Write a centered Meta-Note or takeaway...'
-      : activeRole === 'reflector'
+      : effectiveRole === 'reflector'
       ? `Speak as ${personas.reflector.name || 'Reflector'} (try "you" for distance)...`
       : `Speak as ${personas.me.name || 'Me'}...`;
 
@@ -234,13 +293,17 @@ export function Composer({
       )}
 
       {/* Voice selector bar */}
-      <div className="flex items-center justify-between gap-2 mb-2">
+      <div className="flex items-center justify-between gap-2 mb-2 pr-1">
         <div className="inline-flex items-center gap-1 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70">
           <button
             type="button"
-            onClick={() => onChangeRole('reflector')}
+            tabIndex={-1}
+            onClick={() => {
+              onChangeRole('reflector');
+              textareaRef.current?.focus();
+            }}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-              activeRole === 'reflector'
+              effectiveRole === 'reflector'
                 ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
@@ -254,9 +317,13 @@ export function Composer({
 
           <button
             type="button"
-            onClick={() => onChangeRole('me')}
+            tabIndex={-1}
+            onClick={() => {
+              onChangeRole('me');
+              textareaRef.current?.focus();
+            }}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-              activeRole === 'me'
+              effectiveRole === 'me'
                 ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
@@ -270,9 +337,13 @@ export function Composer({
 
           <button
             type="button"
-            onClick={() => onChangeRole('meta')}
+            tabIndex={-1}
+            onClick={() => {
+              onChangeRole('meta');
+              textareaRef.current?.focus();
+            }}
             className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-              activeRole === 'meta'
+              effectiveRole === 'meta'
                 ? 'bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 shadow-xs'
                 : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
             }`}
@@ -282,29 +353,19 @@ export function Composer({
           </button>
         </div>
 
-        <span className="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500">
-          {activeRole === 'meta' && !text.trim() ? (
+        <span className="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500 shrink-0">
+          {effectiveRole === 'meta' && !text.trim() ? (
             <button
               type="button"
-              onClick={() => {
-                setText(DECISION_CARD_TEMPLATE);
-                requestAnimationFrame(() => {
-                  const el = textareaRef.current;
-                  if (!el) return;
-                  el.style.height = 'auto';
-                  el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-                  el.focus();
-                  const pos = '**Decision:** '.length;
-                  el.setSelectionRange(pos, pos);
-                });
-              }}
+              tabIndex={-1}
+              onClick={insertDecisionCard}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 transition-colors"
             >
               <Sparkles className="w-3 h-3" />
               <span>Insert Decision Card</span>
             </button>
           ) : (
-            'Tab to switch · Enter to send · Ctrl+Enter other voice'
+            'Tab switch · Enter send · Ctrl+Enter other'
           )}
         </span>
       </div>
@@ -320,10 +381,11 @@ export function Composer({
 
       {/* Input box */}
       <div
-        className={`flex items-end gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 ${activeTint} px-3 py-2 focus-within:ring-2 ${activeRing} transition-all`}
+        className={`flex items-end gap-2 rounded-2xl border ${activeTint} px-3 py-2 focus-within:ring-2 ${activeRing} transition-all duration-150`}
       >
         <button
           type="button"
+          tabIndex={-1}
           onClick={() => {
             setShowPrompts((v) => !v);
             setShowEmojis(false);
@@ -342,9 +404,20 @@ export function Composer({
           ref={textareaRef}
           value={text}
           onChange={(e) => {
-            setText(e.target.value);
-            e.target.style.height = 'auto';
-            e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px`;
+            const val = e.target.value;
+            // Instant Notion/Slack-style slash shortcuts at the start of an empty message
+            if (/^\/meta\s$/i.test(val)) {
+              onChangeRole('meta');
+              setText('');
+              e.target.style.height = 'auto';
+              return;
+            }
+            if (/^\/(d|decision)\s$/i.test(val)) {
+              insertDecisionCard();
+              return;
+            }
+            setText(val);
+            autoResizeTextarea();
           }}
           onKeyDown={handleKeyDown}
           rows={1}
@@ -354,6 +427,7 @@ export function Composer({
 
         <button
           type="button"
+          tabIndex={-1}
           onClick={() => {
             setShowEmojis((v) => !v);
             setShowPrompts(false);
@@ -368,11 +442,11 @@ export function Composer({
           type="button"
           onClick={() => submit()}
           disabled={!text.trim()}
-          title="Send (Enter)"
-          className={`p-2 rounded-xl transition-all shrink-0 disabled:opacity-35 disabled:cursor-not-allowed ${
-            activeRole === 'me'
+          title={isCtrlHeld ? `Send as ${effectiveRole === 'me' ? personas.me.name || 'Me' : personas.reflector.name || 'Reflector'} (Ctrl+Enter)` : 'Send (Enter)'}
+          className={`p-2 rounded-xl transition-all duration-150 shrink-0 disabled:opacity-35 disabled:cursor-not-allowed ${
+            effectiveRole === 'me'
               ? meColor.buttonBg
-              : activeRole === 'reflector'
+              : effectiveRole === 'reflector'
               ? refColor.buttonBg
               : 'bg-amber-600 hover:bg-amber-700 text-white'
           }`}

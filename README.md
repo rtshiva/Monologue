@@ -18,8 +18,11 @@ Pre-built installers for **Windows, Linux, and macOS** are published automatical
 
 ### 1. Two Customizable Voices + Centered Meta-Notes
 * **`Me` (right)** & **`Reflector` (left)** let you separate immediate feelings from a calm, stepped-back perspective—either side can ask or answer.
-* **Switch voices fast**: Press **`Tab`** to toggle before typing, **`Enter`** to send as the active voice, **`Ctrl+Enter`** to send as the *opposite* voice, and **`Shift+Enter`** for a new line.
+* **Switch voices fast (cursor stays in the box)**: Press **`Tab`** to toggle `Me ↔ Reflector`, **`Shift+Tab`** to cycle all 3 (`Reflector → Me → Meta-Note`), **`Ctrl+Enter`** to send as the *opposite* voice, and **`Shift+Enter`** for a new line.
+* **Live `Ctrl`-hold preview**: Holding `Ctrl` highlights the opposite voice pill and smoothly tints the composer border, background, and Send button before you press `Enter`.
+* **Slash shortcuts**: Type **`/meta `** to switch to **Meta-Note**, or **`/d `** / **`/decision `** to insert a **Decision Card**.
 * **Customize per tab**: Click **Voices** in the header to rename each side (e.g., *Emotion* ↔ *Logic*, *Anxious Me* ↔ *Grounded Me*) and pick from 6 color themes.
+* **Split Replay view**: Click the **2-column icon** in the header (or `Ctrl+K`) to read `Reflector` and `Me` side-by-side for instant psychological self-distancing.
 * **Meta-Notes**: Switch the composer pill to **Meta-Note** to drop a centered takeaway card between messages.
 * **Decision Card template**: When the composer is empty in **Meta-Note** mode, click **`Insert Decision Card`** above the input box to pre-fill:
   ```markdown
@@ -46,7 +49,9 @@ Pre-built installers for **Windows, Linux, and macOS** are published automatical
 * **Reflection Prompts (`💡`)**: Click the lightbulb in the composer for curated prompts grouped into *Distanced Self-Talk*, *Exploring the Feeling*, *Clarity & Next Step*, *Deciding* (*10-10-10 rule*, *one-way vs. reversible door*), and *Calming & Grounding*.
 
 ### 4. Long-Term Memory (100% Offline)
-* **Meta-Notes & Insights (`Ctrl+I`)**: Collects all centered **Meta-Notes** from **This Tab** or **All Reflections**, with one-click jump back to the conversation.
+* **Meta-Notes & Insights (`Ctrl+I`)**: Collects all centered **Meta-Notes** from **This Tab** or **All Reflections**, with one-click jump back to the conversation and **broad life topic filters** (`Work`, `Personal`, `Family`, `Kids`, `Health`, `Money`, `Self`).
+* **“Past Me” Echo**: Quietly surfaces the strongest matching past **distilled takeaway / Meta-Note** (≥ 52% offline similarity) as a dismissible banner at the top of the active chat. Respects Off-the-Record tabs and Archive PIN lock.
+* **Rumination Loop nudge**: Zero-latency check across the last 4–5 messages—if you're circling the same thought, offers a calm **`Step back`** chip to switch to a Meta-Note / Decision Card.
 * **Similar Past Reflections (`Ctrl+Shift+F` / header `Similar`)**: Uses a build-time bundled quantized **`Xenova/all-MiniLM-L6-v2` (`q8`)** model to find older reflections with similar themes or feelings—even when worded completely differently. Zero runtime network requests.
 * When a tab is empty or there are no other reflections to compare yet, the panel shows a friendly prompt instead of booting the model.
 
@@ -58,7 +63,7 @@ Pre-built installers for **Windows, Linux, and macOS** are published automatical
   * **Backup All** prompts you to unlock first.
   * Re-locks automatically on app restart, **`Ctrl+L`**, or 5-minute idle timeout.
 * **Off-the-Record (Ephemeral) Tabs**: Click the **Eye-Off** icon next to New Reflection (or **`Ctrl+K`**). Lives **strictly in memory**—never written to SQLite, `localStorage`, backups, embeddings, Insights, or Similar search. Closing/deleting wipes it immediately.
-* **Distill & Burn**: Click the **Flame** icon in the header (or **`Ctrl+K`**) to keep **only** a short Meta-Note takeaway (pre-filled with existing Meta-Notes) while **permanently deleting** all raw messages and old embeddings from SQLite. Leave the takeaway blank to burn the entire chat.
+* **Distill & Burn (also offered on Delete)**: Click the **Flame** icon in the header (or delete any non-empty reflection from the sidebar) to either **keep only a tagged Meta-Note takeaway** while permanently wiping raw messages from SQLite, or delete everything at once.
 * **Privacy Blur (`Ctrl+L`) & Idle Auto-Lock**: Instantly blurs the screen and re-locks the Archive (automatically triggered after **5 minutes** of inactivity). Click anywhere or press **`Esc`** to return.
 
 ### 6. Storage, Export, Backup & Reset
@@ -77,6 +82,8 @@ Pre-built installers for **Windows, Linux, and macOS** are published automatical
 | Shortcut | Action |
 | :--- | :--- |
 | `Tab` | Switch active voice (`Me` ↔ `Reflector`) |
+| `Shift + Tab` | Cycle all 3 modes (`Reflector → Me → Meta-Note`) |
+| `/meta ` / `/d ` | Switch to Meta-Note / insert Decision Card |
 | `Enter` | Send as active voice |
 | `Ctrl + Enter` | Send as the opposite voice |
 | `Shift + Enter` | Insert a new line |

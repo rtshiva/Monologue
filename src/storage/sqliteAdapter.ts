@@ -19,6 +19,7 @@ interface SessionRow {
   created_at: string;
   updated_at: string;
   archived_at: string | null;
+  tags: string | null;
 }
 
 interface MessageRow {
@@ -149,6 +150,20 @@ export class SqliteAdapter implements StorageAdapter {
         [new Date().toISOString()]
       );
     }
+
+    const hasV3 = applied.some((r) => r.version === 3);
+    if (!hasV3) {
+      const columns = await db.select<Array<{ name: string }>>(
+        'PRAGMA table_info(sessions);'
+      );
+      if (!columns.some((c) => c.name === 'tags')) {
+        await db.execute('ALTER TABLE sessions ADD COLUMN tags TEXT;');
+      }
+      await db.execute(
+        'INSERT OR IGNORE INTO schema_version (version, applied_at) VALUES (3, $1);',
+        [new Date().toISOString()]
+      );
+    }
   }
 
   private async migrateFromLocalStorageIfNeeded(): Promise<void> {
@@ -192,32 +207,47 @@ export class SqliteAdapter implements StorageAdapter {
       bySession.set(row.session_id, list);
     }
 
-    return sessionRows.map((s) => ({
-      id: s.id,
-      title: s.title,
-      personas: {
-        me: {
-          name: s.me_name || DEFAULT_PERSONAS.me.name,
-          color: safeColor(s.me_color, DEFAULT_PERSONAS.me.color),
+    return sessionRows.map((s) => {
+      let tags: string[] | undefined;
+      if (s.tags) {
+        try {
+          const parsed = JSON.parse(s.tags);
+          if (Array.isArray(parsed)) {
+            const clean = parsed.filter((t): t is string => typeof t === 'string' && t.trim().length > 0);
+            tags = clean.length > 0 ? clean : undefined;
+          }
+        } catch {
+          tags = undefined;
+        }
+      }
+      return {
+        id: s.id,
+        title: s.title,
+        personas: {
+          me: {
+            name: s.me_name || DEFAULT_PERSONAS.me.name,
+            color: safeColor(s.me_color, DEFAULT_PERSONAS.me.color),
+          },
+          reflector: {
+            name: s.reflector_name || DEFAULT_PERSONAS.reflector.name,
+            color: safeColor(s.reflector_color, DEFAULT_PERSONAS.reflector.color),
+          },
         },
-        reflector: {
-          name: s.reflector_name || DEFAULT_PERSONAS.reflector.name,
-          color: safeColor(s.reflector_color, DEFAULT_PERSONAS.reflector.color),
-        },
-      },
-      messages: bySession.get(s.id) ?? [],
-      createdAt: s.created_at,
-      updatedAt: s.updated_at,
-      archivedAt: s.archived_at ?? undefined,
-    }));
+        messages: bySession.get(s.id) ?? [],
+        createdAt: s.created_at,
+        updatedAt: s.updated_at,
+        archivedAt: s.archived_at ?? undefined,
+        tags,
+      };
+    });
   }
 
   async upsertSessionMeta(session: ChatSession): Promise<void> {
     const db = this.getDb();
     await db.execute(
       `INSERT INTO sessions (
-        id, title, me_name, me_color, reflector_name, reflector_color, created_at, updated_at, archived_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        id, title, me_name, me_color, reflector_name, reflector_color, created_at, updated_at, archived_at, tags
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       ON CONFLICT(id) DO UPDATE SET
         title = excluded.title,
         me_name = excluded.me_name,
@@ -225,7 +255,8 @@ export class SqliteAdapter implements StorageAdapter {
         reflector_name = excluded.reflector_name,
         reflector_color = excluded.reflector_color,
         updated_at = excluded.updated_at,
-        archived_at = excluded.archived_at;`,
+        archived_at = excluded.archived_at,
+        tags = excluded.tags;`,
       [
         session.id,
         session.title,
@@ -236,6 +267,7 @@ export class SqliteAdapter implements StorageAdapter {
         session.createdAt,
         session.updatedAt,
         session.archivedAt ?? null,
+        session.tags && session.tags.length > 0 ? JSON.stringify(session.tags) : null,
       ]
     );
   }

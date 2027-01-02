@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { Flame, Sparkles, X } from 'lucide-react';
+import { TOPIC_TAGS } from '../constants/personas';
 import type { ChatSession } from '../types/monologue';
 
 interface DistillAndBurnModalProps {
   session: ChatSession;
-  onConfirm: (takeaway: string) => void;
+  onConfirm: (takeaway: string, tags: string[]) => void;
+  onDeleteAll?: () => void;
   onClose: () => void;
 }
 
 export function DistillAndBurnModal({
   session,
   onConfirm,
+  onDeleteAll,
   onClose,
 }: DistillAndBurnModalProps) {
   const existingMeta = session.messages
@@ -20,10 +23,19 @@ export function DistillAndBurnModal({
 
   const rawCount = session.messages.filter((m) => m.role !== 'meta').length;
   const [takeaway, setTakeaway] = useState(existingMeta);
+  const [selectedTags, setSelectedTags] = useState<string[]>(
+    () => session.tags ?? []
+  );
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onConfirm(takeaway.trim());
+    onConfirm(takeaway.trim(), selectedTags);
     onClose();
   };
 
@@ -88,23 +100,65 @@ export function DistillAndBurnModal({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition-colors"
-            >
-              <Flame className="w-3.5 h-3.5" />
-              <span>
-                {takeaway.trim() ? 'Keep Takeaway & Burn Raw' : 'Burn Raw Chat'}
-              </span>
-            </button>
+          {/* Broad life topic tags (optional) */}
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              Topic (optional — helps spot patterns in Insights)
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {TOPIC_TAGS.map((tag) => {
+                const active = selectedTags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => toggleTag(tag)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                      active
+                        ? 'bg-amber-100 dark:bg-amber-950/70 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200'
+                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-1">
+            {onDeleteAll ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteAll();
+                  onClose();
+                }}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-colors"
+              >
+                Delete All
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition-colors"
+              >
+                <Flame className="w-3.5 h-3.5" />
+                <span>
+                  {takeaway.trim() ? 'Keep Takeaway & Burn Raw' : 'Burn Raw Chat'}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </form>

@@ -123,3 +123,13 @@ export const SOCRATIC_PROMPTS: { category: string; prompts: string[] }[] = [
 ];
 
 export const DECISION_CARD_TEMPLATE = `**Decision:** \n**Because:** \n**Next step:** `;
+
+export const TOPIC_TAGS = [
+  'Work',
+  'Personal',
+  'Family',
+  'Kids',
+  'Health',
+  'Money',
+  'Self',
+] as const;

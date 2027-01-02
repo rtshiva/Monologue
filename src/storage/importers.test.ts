@@ -68,4 +68,16 @@ describe('parseImportedJson', () => {
     expect(result.sessions[0].archivedAt).toBe('2026-12-20T10:00:00.000Z');
     expect(result.sessions[1].archivedAt).toBeUndefined();
   });
+
+  it('normalizes and deduplicates topic tags on import', () => {
+    const raw = JSON.stringify({
+      title: 'Tagged',
+      tags: [' Work ', 'Work', '', 42, 'Family'],
+      messages: [],
+    });
+    const result = parseImportedJson(raw, 'Fallback');
+    expect(result.kind).toBe('single');
+    if (result.kind !== 'single') return;
+    expect(result.session.tags).toEqual(['Work', 'Family']);
+  });
 });

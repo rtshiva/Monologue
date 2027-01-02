@@ -226,21 +226,28 @@ export function MessageBubble({
           <MarkdownText text={message.text} />
         )}
 
-        {/* Hover action pill + timestamp */}
+        {/* Hover timestamp outside bubble + clean icon action pill */}
         {!isEditing && (
-          <div
-            className={`hidden group-hover:flex items-center gap-1 absolute -top-3 ${
-              isMe ? 'left-2' : 'right-2'
-            } bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-0.5 shadow-sm z-10`}
-          >
-            <span className="text-[10px] text-slate-400 px-1">{time}</span>
-            <button
-              onClick={handleCopy}
-              title="Copy message"
-              className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+          <>
+            <span
+              className={`hidden group-hover:inline-block absolute bottom-1.5 text-[10px] text-slate-400/90 whitespace-nowrap select-none pointer-events-none ${
+                isMe ? 'right-full mr-2' : 'left-full ml-2'
+              }`}
             >
-              {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
-            </button>
+              {time}
+            </span>
+            <div
+              className={`hidden group-hover:flex items-center gap-1 absolute -top-3 ${
+                isMe ? 'left-2' : 'right-2'
+              } bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-1.5 py-0.5 shadow-sm z-10`}
+            >
+              <button
+                onClick={handleCopy}
+                title="Copy message"
+                className="p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+              </button>
             {hasFirstPersonPronouns(message.text) && (
               <button
                 onClick={(e) => {
@@ -286,7 +293,8 @@ export function MessageBubble({
             >
               <Trash2 className="w-3 h-3" />
             </button>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>

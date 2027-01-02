@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
   ArchiveRestore,
+  ArrowDown,
+  Columns2,
   Compass,
   EyeOff,
   Flame,
@@ -10,6 +12,7 @@ import {
   PanelLeftClose,
   SlidersHorizontal,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { ArchivePinModal, type ArchivePinMode } from './components/ArchivePinModal';
 import { CommandPalette, type CommandAction } from './components/CommandPalette';
@@ -23,6 +26,7 @@ import { ResetConfirmModal } from './components/ResetConfirmModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
 import { Sidebar } from './components/Sidebar';
 import { SimilarReflectionsModal } from './components/SimilarReflectionsModal';
+import { SplitReplayView } from './components/SplitReplayView';
 import { ToastStack } from './components/ToastStack';
 import { SHORTCUT_REGISTRY } from './constants/shortcuts';
 import { useArchiveLock } from './hooks/useArchiveLock';
@@ -30,9 +34,11 @@ import { useGlobalShortcuts, type ActiveModal } from './hooks/useGlobalShortcuts
 import { useIdleLock } from './hooks/useIdleLock';
 import { useMonologueStore } from './hooks/useMonologueStore';
 import { useNotifications } from './hooks/useNotifications';
+import { usePastMeEcho } from './hooks/usePastMeEcho';
 import { useTheme } from './hooks/useTheme';
+import { detectRuminationLoop } from './nlp/loopDetector';
 import type { MessageRole } from './types/monologue';
-import { getTimeGapLabel } from './utils/time';
+import { formatRelativeUpdated, getTimeGapLabel } from './utils/time';
 
 export function App() {
   const { toast, undoPayload, showNotice, showUndo, triggerUndo } =
@@ -75,9 +81,61 @@ export function App() {
   const [activeRole, setActiveRole] = useState<MessageRole>('me');
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
   const [pinModalMode, setPinModalMode] = useState<ArchivePinMode>('unlock');
+  const [distillTargetId, setDistillTargetId] = useState<string | null>(null);
   const [isLocked, setIsLocked] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [splitView, setSplitView] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
+  const [dismissedLoopKey, setDismissedLoopKey] = useState<string | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const { echo: pastMeEcho, dismiss: dismissEcho } = usePastMeEcho(
+    activeSession,
+    sessions,
+    isArchiveLocked
+  );
+
+  const loopStatus = useMemo(
+    () => detectRuminationLoop(activeSession.messages),
+    [activeSession.messages]
+  );
+  const loopKey = loopStatus.isLooping
+    ? `${activeSession.id}:${activeSession.messages.length}`
+    : null;
+  const showLoopNudge = loopKey !== null && dismissedLoopKey !== loopKey;
+
+  const handleScroll = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollDown(distance > 180);
+  }, []);
+
+  const scrollToBottom = useCallback(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
+  const distillTargetSession =
+    (distillTargetId ? sessions.find((s) => s.id === distillTargetId) : null) ??
+    activeSession;
+
+  const openDistillFor = useCallback((id: string) => {
+    setDistillTargetId(id);
+    setActiveModal('distill');
+  }, []);
+
+  const handleRequestDeleteSession = useCallback(
+    (id: string) => {
+      const target = sessions.find((s) => s.id === id);
+      if (!target || target.isEphemeral || target.messages.length === 0) {
+        deleteSession(id);
+        return;
+      }
+      openDistillFor(id);
+    },
+    [sessions, deleteSession, openDistillFor]
+  );
 
   const toggleSidebar = useCallback(() => setSidebarOpen((v) => !v), []);
 
@@ -128,7 +186,7 @@ export function App() {
       { id: 'new-reflection', label: 'New Reflection', category: 'Sessions', shortcut: SHORTCUT_REGISTRY.newReflection.keys, onRun: createNewSession },
       { id: 'new-ephemeral', label: 'New Off-the-Record Tab (Memory Only)', category: 'Privacy', onRun: createEphemeralSession },
       ...(activeSession.messages.length > 0 && !(activeSession.archivedAt && isArchiveLocked)
-        ? [{ id: 'distill-burn', label: 'Distill & Burn Raw Chat…', category: 'Privacy', onRun: () => setActiveModal('distill') }]
+        ? [{ id: 'distill-burn', label: 'Distill & Burn Raw Chat…', category: 'Privacy', onRun: () => openDistillFor(activeSession.id) }]
         : []),
       { id: 'switch-me', label: `Switch voice to ${activeSession.personas.me.name || 'Me'}`, category: 'Composer', shortcut: SHORTCUT_REGISTRY.switchVoice.keys, onRun: () => setActiveRole('me') },
       { id: 'switch-reflector', label: `Switch voice to ${activeSession.personas.reflector.name || 'Reflector'}`, category: 'Composer', shortcut: SHORTCUT_REGISTRY.switchVoice.keys, onRun: () => setActiveRole('reflector') },
@@ -158,6 +216,7 @@ export function App() {
           ]
         : [{ id: 'set-archive-pin', label: 'Set Archive PIN…', category: 'Privacy', onRun: () => openPinModal('set') }]),
       { id: 'cycle-theme', label: 'Cycle Theme (System / Light / Dark)', category: 'Appearance', onRun: cycleTheme },
+      { id: 'toggle-split', label: splitView ? 'Switch to Chat View' : 'Switch to Split Replay View', category: 'Appearance', onRun: () => setSplitView((v) => !v) },
       { id: 'toggle-sidebar', label: sidebarOpen ? 'Hide Sidebar (Focus Mode)' : 'Show Sidebar', category: 'Appearance', shortcut: SHORTCUT_REGISTRY.toggleSidebar.keys, onRun: toggleSidebar },
       { id: 'shortcuts-guide', label: 'View Shortcuts & Self-Analysis Guide', category: 'Help', shortcut: SHORTCUT_REGISTRY.help.keys, onRun: () => setActiveModal('shortcuts') },
       { id: 'reset-all', label: 'Delete All Reflections & Start Fresh…', category: 'Danger', onRun: () => setActiveModal('reset') },
@@ -182,7 +241,9 @@ export function App() {
       isArchiveLocked,
       lockArchive,
       openPinModal,
+      openDistillFor,
       cycleTheme,
+      splitView,
       sidebarOpen,
       toggleSidebar,
     ]
@@ -209,7 +270,7 @@ export function App() {
           onRenameSession={renameSession}
           onArchiveSession={archiveSession}
           onUnarchiveSession={unarchiveSession}
-          onDeleteSession={deleteSession}
+          onDeleteSession={handleRequestDeleteSession}
           onImportJson={importJson}
           onCycleTheme={cycleTheme}
           isArchiveLocked={isArchiveLocked}
@@ -245,11 +306,25 @@ export function App() {
                 {activeSession.personas.reflector.name || 'Reflector'} ↔{' '}
                 {activeSession.personas.me.name || 'Me'} ·{' '}
                 {activeSession.messages.length} entries
+                {formatRelativeUpdated(activeSession.updatedAt) &&
+                  ` · ${formatRelativeUpdated(activeSession.updatedAt)}`}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSplitView((v) => !v)}
+              title={splitView ? 'Switch to chat view' : 'Split Replay view (2 columns)'}
+              className={`p-1.5 rounded-lg transition-colors ${
+                splitView
+                  ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/60 dark:text-sky-300'
+                  : 'text-slate-500 hover:text-slate-900 hover:bg-stone-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800'
+              }`}
+            >
+              <Columns2 className="w-3.5 h-3.5" />
+            </button>
             <button onClick={() => setActiveModal('similar')} title="Similar Past Reflections — Offline AI (Ctrl+Shift+F)" className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/40 transition-colors">
               <Compass className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Similar</span>
@@ -268,7 +343,7 @@ export function App() {
               onExportAllBackup={handleBackupAllGuarded}
             />
             {activeSession.messages.length > 0 && !(activeSession.archivedAt && isArchiveLocked) && (
-              <button onClick={() => setActiveModal('distill')} title="Distill & Burn raw chat (keep takeaway only)" className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
+              <button onClick={() => openDistillFor(activeSession.id)} title="Distill & Burn raw chat (keep takeaway only)" className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/40 transition-colors">
                 <Flame className="w-3.5 h-3.5" />
               </button>
             )}
@@ -311,7 +386,7 @@ export function App() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveModal('distill')}
+                  onClick={() => openDistillFor(activeSession.id)}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white transition-colors shrink-0"
                 >
                   <Flame className="w-3 h-3" />
@@ -339,8 +414,45 @@ export function App() {
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5">
-          <div className="max-w-2xl mx-auto">
+            {pastMeEcho && (
+              <div className="shrink-0 px-5 py-2 border-b border-sky-200/70 dark:border-sky-900/50 bg-sky-50/70 dark:bg-sky-950/25 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs text-sky-950 dark:text-sky-100 min-w-0">
+                  <Sparkles className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                  <p className="truncate">
+                    <span className="font-semibold">
+                      Past Me ({pastMeEcho.dateLabel}
+                      {pastMeEcho.tags.length > 0 ? ` · ${pastMeEcho.tags[0]}` : ''}):
+                    </span>{' '}
+                    <span className="opacity-90">{pastMeEcho.takeaway}</span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => selectSession(pastMeEcho.sessionId)}
+                    className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 hover:bg-sky-100/70 transition-colors"
+                  >
+                    Open
+                  </button>
+                  <button
+                    type="button"
+                    onClick={dismissEcho}
+                    title="Dismiss"
+                    className="p-0.5 text-sky-500/70 hover:text-sky-800 dark:hover:text-sky-200"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="relative flex-1 min-h-0 flex flex-col">
+              <div
+                ref={scrollContainerRef}
+                onScroll={handleScroll}
+                className="flex-1 overflow-y-auto px-4 sm:px-8 py-5"
+              >
+          <div className={splitView ? 'max-w-4xl mx-auto' : 'max-w-2xl mx-auto'}>
             {activeSession.messages.length === 0 ? (
               <div className="text-center py-16 px-4 space-y-4">
                 <div>
@@ -364,6 +476,11 @@ export function App() {
                   </button>
                 </div>
               </div>
+            ) : splitView ? (
+              <SplitReplayView
+                messages={activeSession.messages}
+                personas={activeSession.personas}
+              />
             ) : (
               activeSession.messages.map((msg, idx) => {
                 const prev = idx > 0 ? activeSession.messages[idx - 1] : null;
@@ -394,7 +511,48 @@ export function App() {
             )}
             <div ref={bottomRef} />
           </div>
-        </div>
+              </div>
+              {showScrollDown && (
+                <button
+                  type="button"
+                  onClick={scrollToBottom}
+                  title="Jump to latest message"
+                  className="absolute bottom-3 right-5 p-2 rounded-full bg-white/95 dark:bg-slate-800/95 border border-stone-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 shadow-md hover:scale-105 transition-transform"
+                >
+                  <ArrowDown className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {showLoopNudge && (
+              <div className="shrink-0 px-4 py-1.5 border-t border-violet-200/70 dark:border-violet-900/50 bg-violet-50/70 dark:bg-violet-950/25 flex items-center justify-between gap-2 text-xs text-violet-900 dark:text-violet-200">
+                <span className="truncate">
+                  This thought seems to be circling (
+                  <strong>{loopStatus.repeatedTerms.join(', ')}</strong>). Try a{' '}
+                  <strong>Meta-Note / Decision Card</strong> to step back.
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveRole('meta');
+                      setDismissedLoopKey(loopKey);
+                    }}
+                    className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white dark:bg-slate-900 border border-violet-200 dark:border-violet-800 text-violet-700 dark:text-violet-300 hover:bg-violet-100/70 transition-colors"
+                  >
+                    Step back
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDismissedLoopKey(loopKey)}
+                    title="Dismiss"
+                    className="p-0.5 text-violet-500/70 hover:text-violet-800 dark:hover:text-violet-200"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
 
             <Composer
               activeRole={activeRole}
@@ -430,9 +588,15 @@ export function App() {
       )}
       {activeModal === 'distill' && (
         <DistillAndBurnModal
-          session={activeSession}
-          onConfirm={(takeaway) => distillAndBurnSession(activeSession.id, takeaway)}
-          onClose={() => setActiveModal('none')}
+          session={distillTargetSession}
+          onConfirm={(takeaway, tags) =>
+            distillAndBurnSession(distillTargetSession.id, takeaway, tags)
+          }
+          onDeleteAll={() => deleteSession(distillTargetSession.id)}
+          onClose={() => {
+            setDistillTargetId(null);
+            setActiveModal('none');
+          }}
         />
       )}
       {activeModal === 'reset' && (

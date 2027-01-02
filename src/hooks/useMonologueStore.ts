@@ -29,6 +29,20 @@ interface UseMonologueStoreOptions {
   showUndo: (payload: UndoPayload) => void;
 }
 
+/**
+ * Picks the next session matching the removed session's active/archived state
+ * so deleting or burning a tab never drops the user into an unexpected view.
+ */
+function pickFallbackSession(
+  remaining: ChatSession[],
+  removed: ChatSession
+): ChatSession | null {
+  if (remaining.length === 0) return null;
+  return removed.archivedAt
+    ? remaining.find((s) => s.archivedAt) ?? remaining[0]
+    : remaining.find((s) => !s.archivedAt) ?? remaining[0];
+}
+
 export function useMonologueStore({
   showNotice,
   showUndo,
@@ -187,7 +201,8 @@ export function useMonologueStore({
       }
 
       const remaining = sessions.filter((s) => s.id !== id);
-      if (remaining.length === 0) {
+      const fallback = pickFallbackSession(remaining, deletedSession);
+      if (!fallback) {
         const fresh = createSession('New Reflection');
         if (adapterRef.current?.kind === 'sqlite') {
           persistSafe(adapterRef.current.upsertSessionMeta(fresh), 'new reflection');
@@ -195,11 +210,8 @@ export function useMonologueStore({
         setSessions([fresh]);
         setActiveSessionId(fresh.id);
       } else {
-        const nextFallback = deletedSession.archivedAt
-          ? remaining.find((s) => s.archivedAt) ?? remaining[0]
-          : remaining.find((s) => !s.archivedAt) ?? remaining[0];
         setSessions(remaining);
-        setActiveSessionId((prev) => (prev === id ? nextFallback.id : prev));
+        setActiveSessionId((prev) => (prev === id ? fallback.id : prev));
       }
 
       // Ephemeral tabs burn immediately without offering Undo
@@ -407,7 +419,7 @@ export function useMonologueStore({
   );
 
   const distillAndBurnSession = useCallback(
-    (id: string, takeaway: string) => {
+    (id: string, takeaway: string, tags?: string[]) => {
       const target = sessions.find((s) => s.id === id);
       if (!target) return;
 
@@ -420,7 +432,8 @@ export function useMonologueStore({
           persistSafe(adapterRef.current.deleteSession(id), 'burn chat');
         }
         const remaining = sessions.filter((s) => s.id !== id);
-        if (remaining.length === 0) {
+        const fallback = pickFallbackSession(remaining, target);
+        if (!fallback) {
           const fresh = createSession('New Reflection');
           if (adapterRef.current?.kind === 'sqlite') {
             persistSafe(adapterRef.current.upsertSessionMeta(fresh), 'new reflection');
@@ -428,11 +441,8 @@ export function useMonologueStore({
           setSessions([fresh]);
           setActiveSessionId(fresh.id);
         } else {
-          const nextFallback = target.archivedAt
-            ? remaining.find((s) => s.archivedAt) ?? remaining[0]
-            : remaining.find((s) => !s.archivedAt) ?? remaining[0];
           setSessions(remaining);
-          setActiveSessionId((prev) => (prev === id ? nextFallback.id : prev));
+          setActiveSessionId((prev) => (prev === id ? fallback.id : prev));
         }
         showNotice('Raw chat permanently burned');
         return;
@@ -443,6 +453,7 @@ export function useMonologueStore({
         ...target,
         isEphemeral: false,
         title: target.isEphemeral ? 'Distilled Takeaway' : target.title,
+        tags: tags && tags.length > 0 ? tags : target.tags,
         updatedAt: now,
         messages: [
           {
