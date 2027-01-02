@@ -75,13 +75,13 @@ export function MobileHeaderMenu({
         title="More options"
         aria-label="More options"
         aria-expanded={open}
-        className={`p-1.5 rounded-lg transition-colors ${
+        className={`p-2 rounded-lg transition-colors ${
           open
             ? 'text-slate-900 bg-stone-200/70 dark:text-white dark:bg-slate-800'
             : 'text-slate-500 hover:text-slate-900 hover:bg-stone-200/60 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800'
         }`}
       >
-        <MoreHorizontal className="w-4 h-4" />
+        <MoreHorizontal className="w-5 h-5" />
       </button>
 
       {open && (
